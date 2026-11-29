@@ -36,30 +36,30 @@
 		const head = document.getElementById("head");
 	    superHead.addEventListener("change", function () {
 			if (this.value) {
-				window.location.href = "/getDPRAnnualTarget?superHead=" + this.value;
+				window.location.href = "/addDPRAnnualTarget?superHead=" + this.value;
 			} else {
-				window.location.href = "/getDPRAnnualTarget";
+				window.location.href = "/addDPRAnnualTarget";
 			}
 	    });
 		project.addEventListener("change", function () {
 			if (this.value) {
-				window.location.href = "/getDPRAnnualTarget?superHead=" +superHead.value + "&&project=" + this.value;
+				window.location.href = "/addDPRAnnualTarget?superHead=" +superHead.value + "&&project=" + this.value;
 			} else {
-				window.location.href = "/getDPRAnnualTarget";
+				window.location.href = "/addDPRAnnualTarget";
 			}
 		});
 		fyear.addEventListener("change", function () {
 			if (this.value) {
-				window.location.href = "/getDPRAnnualTarget?superHead=" +superHead.value + "&&project=" + project.value+ "&&fyear=" +  this.value;
+				window.location.href = "/addDPRAnnualTarget?superHead=" +superHead.value + "&&project=" + project.value+ "&&fyear=" +  this.value;
 			} else {
-				window.location.href = "/getDPRAnnualTarget";
+				window.location.href = "/addDPRAnnualTarget";
 			}
 		});
 		head.addEventListener("change", function () {
 			if (this.value) {
-				window.location.href = "/getDPRAnnualTarget?superHead=" +superHead.value + "&&project=" + project.value+ "&&fyear=" +  fyear.value+ "&&head=" +  this.value;
+				window.location.href = "/addDPRAnnualTarget?superHead=" +superHead.value + "&&project=" + project.value+ "&&fyear=" +  fyear.value+ "&&head=" +  this.value;
 			} else {
-				window.location.href = "/getDPRAnnualTarget";
+				window.location.href = "/addDPRAnnualTarget";
 			}
 		});
 	
@@ -408,7 +408,7 @@
 						<div class="col-md-2">
 							<label>Super Head Name:</label><span class="required">*</span>
 						</div>
-						<div class="col-md-3">
+						<div class="col-md-2">
 							<select class="form-select" id="superHead" name="superHead">
 								<option value="">--Select--</option>
 								<option th:each="sh : ${superHeadMap}" th:value="${sh.key}" th:text="${sh.value}"
@@ -418,7 +418,7 @@
 						<div class="col-md-2">
 							<label>Project Name:</label><span class="required">*</span>
 						</div>
-						<div class="col-md-3">
+						<div class="col-md-2">
 							<select class="form-select" id="project" name="project">
 								<option value="">--Select--</option>
 								<option th:each="p : ${pprList}" th:value="${p.pprId}" th:text="${p.projectName}"
@@ -428,7 +428,7 @@
 						<div class="col-md-2">
 							<label>Financial Year:</label><span class="required">*</span>
 						</div>
-						<div class="col-md-3">
+						<div class="col-md-2">
 							<select class="form-select" id="fyear" name="fyear">
 								<option value="">--Select--</option>
 								<option th:each="year : ${finYearList}" th:value="${year.finYrCd}" th:text="${year.finYrDesc}"
@@ -440,27 +440,27 @@
 						<div class="col-md-2">
 							<label>Name of the Head <span class="required">*</span></label>
 						</div>
-						<div class="col-md-3">
+						<div class="col-md-2">
 							<select class="form-select" id="head" name="head">
 								<option value="">--Select--</option>
-								<option th:each="hd : ${headList}" th:value="${hd.otherHeadsId}" th:text="${hd.otherHeadDesc}"
-									th:selected="${selectedHead != null and selectedHead == hd.otherHeadsId}"></option>
+								<option th:each="hd : ${headList}" th:value="${hd.headCode}" th:text="${hd.headDesc}"
+									th:selected="${selectedHead != null and selectedHead == hd.headCode}"></option>
 							</select>
 						</div>
 						<div class="col-md-2">
 							<label>Name of the Activity <span class="required">*</span></label>
 						</div>
-						<div class="col-md-3">
+						<div class="col-md-2">
 							<select class="form-select" id="activity" name="activity">
 								<option value="">--Select--</option>
-								<option th:each="act : ${activityList}" th:value="${act.otherActivityId}" th:text="${act.otherActivityDesc}"></option>
+								<option th:each="act : ${activityList}" th:value="${act.activityId}" th:text="${act.activityDesc}"></option>
 							</select>
 						</div>
 						<div class="col-md-2">
 							<label> Target(<span id="unitDesc" class="fw-bold text-primary">Unit</span>) <span class="required">*</span></label>
 						</div>
-						<div class="col-md-3">
-							<input type="text" name="target" id="target" class="form-control" style="height:40px; width: 300px;" inputmode="decimal" maxlength="9">
+						<div class="col-md-2">
+							<input type="text" name="target" id="target" class="form-control" inputmode="decimal" maxlength="9">
 						</div>
 					</div>
 					<div class="text-center mt-4">

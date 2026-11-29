@@ -246,7 +246,7 @@ public class PprProjectAtGlanceController {
 	        return "NOT_EXISTS";
 		MPpr ppr = mPprRepo.getById(pprid);
 		List<PprProjectGlance> pprProjectGlanceList = pprProjectGlanceRepo.getListOfPprProjectGlanceByPprOrderByStatusDesc(ppr);
-		boolean exists = false;	
+//		boolean exists = false;	
 //		boolean anyExists = false;
 //		for(Integer vcode : villages){
 //			anyExists = pprProjectGlanceList.stream().filter(Objects::nonNull).anyMatch(obj -> obj.getVillages() != null && obj.getVillages().contains(vcode) 
@@ -254,7 +254,7 @@ public class PprProjectAtGlanceController {
 //			if(anyExists)
 //				exists = anyExists;
 //		}
-		exists = pprProjectGlanceList.stream().filter(Objects::nonNull).anyMatch(obj -> {
+		boolean exists = pprProjectGlanceList.stream().filter(Objects::nonNull).anyMatch(obj -> {
 			        if (obj.getMicroWatershed() == null || !Objects.equals(mwId, obj.getMicroWatershed().getMwId()) || obj.getVillages() == null) {
 			            return false;
 			        }

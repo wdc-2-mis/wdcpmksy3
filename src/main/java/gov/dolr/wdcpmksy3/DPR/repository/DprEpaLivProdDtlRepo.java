@@ -111,6 +111,14 @@ CASE WHEN elp.status = 'D' THEN 0 ELSE 1 END ASC;
 			    @Transactional
 			    @Query("DELETE FROM DprEpaLivProdDtl n WHERE n.dpr.dprId IN ( SELECT d.dprId FROM DprDetails d  WHERE d.ppr.pprId = :pprId)")
 			    int deleteByPprId(@Param("pprId") Integer pprId);
+				
+				@Query(value = "SELECT DISTINCT epa.level_head " +
+		                   "FROM dpr_epa_liv_prod_dtl epa " +
+		                   "JOIN dpr_details dd ON epa.dpr_id = dd.dpr_id " +
+		                   "WHERE dd.ppr_id = :pprId " +
+		    	           "AND dd.status = 'C' ",
+		           nativeQuery = true)
+				List<Character> findDistinctLevelHeadByPprId(@Param("pprId") Integer pprId);
 
 
 
