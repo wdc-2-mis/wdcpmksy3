@@ -122,24 +122,22 @@ public class ReportP1Controller {
     public ResponseEntity<byte[]> excel(@RequestParam(required = false) Integer stateCode,
                                         @RequestParam(required = false) Integer districtCode,
                                         @RequestParam(required = false) Integer finYrCd) throws Exception {
-        byte[] data = export.toExcel(service.getReport(stateCode, districtCode, finYrCd),
-                export.filterText(stateCode, districtCode, finYrCd));
+        var t = export.build(stateCode, districtCode, finYrCd);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=ReportP1.xlsx")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + t.fileName + ".xlsx")
                 .contentType(MediaType.parseMediaType(
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                .body(data);
+                .body(export.toExcel(t));
     }
 
     @GetMapping("/pdf")
     public ResponseEntity<byte[]> pdf(@RequestParam(required = false) Integer stateCode,
                                       @RequestParam(required = false) Integer districtCode,
                                       @RequestParam(required = false) Integer finYrCd) throws Exception {
-        byte[] data = export.toPdf(service.getReport(stateCode, districtCode, finYrCd),
-                export.filterText(stateCode, districtCode, finYrCd));
+        var t = export.build(stateCode, districtCode, finYrCd);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=ReportP1.pdf")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + t.fileName + ".pdf")
                 .contentType(MediaType.APPLICATION_PDF)
-                .body(data);
+                .body(export.toPdf(t));
     }
 }
