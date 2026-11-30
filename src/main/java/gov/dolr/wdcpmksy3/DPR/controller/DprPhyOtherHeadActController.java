@@ -32,6 +32,7 @@ import gov.dolr.wdcpmksy3.PPR.entity.PprProposedProject;
 import gov.dolr.wdcpmksy3.PPR.repository.MPprRepository;
 import gov.dolr.wdcpmksy3.PPR.repository.PprTransactionRepository;
 import gov.dolr.wdcpmksy3.common.CommonFunctions;
+import gov.dolr.wdcpmksy3.service.IPService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
@@ -149,8 +150,8 @@ public class DprPhyOtherHeadActController {
 	        return "redirect:/dprPhyOtherHeadActivities";
 	    }
 	    try {
-	    	dprOtherDtlService.saveOtherProjectPlan(pprId, activityId, target, userid, request.getRemoteAddr(), action);
-	        redirectAttributes.addFlashAttribute("success", "Other Activity Target successfully.");
+	    	dprOtherDtlService.saveOtherProjectPlan(pprId, activityId, target, userid, IPService.getClientIpAddr(request), action);
+	        redirectAttributes.addFlashAttribute("success", "Other Activity Target saved successfully.");
 	    } catch (RuntimeException e) {
 	        redirectAttributes.addFlashAttribute("error", "Unable to save the Other Activity Target.");
 	    }

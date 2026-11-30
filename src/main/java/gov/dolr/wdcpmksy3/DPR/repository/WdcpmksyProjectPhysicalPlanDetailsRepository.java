@@ -32,4 +32,7 @@ public interface WdcpmksyProjectPhysicalPlanDetailsRepository extends JpaReposit
     		+ "ORDER BY  CASE WHEN pd.level = 'N' THEN 1 WHEN pd.level = 'E' THEN 2 WHEN pd.level = 'P' THEN 3 WHEN pd.level = 'L' THEN 4 END, "
     		+ " mh.seq_no NULLS LAST, ma.seq_no NULLS LAST", nativeQuery = true)
         List<PhysicalActionPlanViewProjection> getPhysicalActionPlanViewProjection( @Param("planId") Integer planId );
+    
+    @Query("select count(d) > 0 from WdcpmksyProjectPhysicalPlanDetails d  WHERE d.plan.project.pprId = :projId AND d.phyActivityCode = :actId AND d.plan.finYear.finYrCd = :finYrCd")
+    boolean existsByProjIdAndFinYrCdAndActId(Integer projId, Integer finYrCd, Integer actId); 
 }

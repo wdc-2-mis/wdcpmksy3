@@ -59,7 +59,7 @@ public class SecurityConfig {
         
 //PI
                         
-                        "/getProjectBlocks", "/getBlockVillages", "/getProjectLocationData", "/saveProjectLocationDraft", "/deleteProjectLocation", "/completeProjectLocation", "/addDPRAnnualTarget",
+                        "/getProjectBlocks", "/getBlockVillages", "/getProjectLocationData", "/saveProjectLocationDraft", "/deleteProjectLocation", "/completeProjectLocation", "/addDPRAnnualTarget", "/getUnitDescByActivityAnnually", "/saveDPRAnnualTarget", "/getAnnualDPRTargetDtlEditById", "/deleteDPRAnnualTarget", "/updateDPRAnnualTargetRecord", "/completeDprAnnualTargetData",
              
                         
                         "/css/**",

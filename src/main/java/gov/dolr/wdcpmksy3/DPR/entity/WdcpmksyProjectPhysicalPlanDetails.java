@@ -2,7 +2,7 @@ package gov.dolr.wdcpmksy3.DPR.entity;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "wdcpmksy_project_physical_plan_details", schema = "public")
@@ -21,7 +21,7 @@ public class WdcpmksyProjectPhysicalPlanDetails {
     private Integer phyActivityCode;
 
     @Column(name = "level", length = 1)
-    private String level;
+    private Character level;
 
     @Column(name = "qty_planned", precision = 19, scale = 2)
     private BigDecimal qtyPlanned;
@@ -34,7 +34,7 @@ public class WdcpmksyProjectPhysicalPlanDetails {
 
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = "createdon")
-    private Date createdOn;
+    private LocalDateTime createdOn;
 
     @Column(name = "request_ip", length = 20)
     private String requestIp;
@@ -44,7 +44,7 @@ public class WdcpmksyProjectPhysicalPlanDetails {
 
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = "updatedon")
-    private Date updatedOn;
+    private LocalDateTime updatedOn;
 
     // Getters and Setters
 
@@ -72,11 +72,11 @@ public class WdcpmksyProjectPhysicalPlanDetails {
         this.phyActivityCode = phyActivityCode;
     }
 
-    public String getLevel() {
+    public Character getLevel() {
         return level;
     }
 
-    public void setLevel(String level) {
+    public void setLevel(Character level) {
         this.level = level;
     }
 
@@ -104,11 +104,11 @@ public class WdcpmksyProjectPhysicalPlanDetails {
         this.createdBy = createdBy;
     }
 
-    public Date getCreatedOn() {
+    public LocalDateTime getCreatedOn() {
         return createdOn;
     }
 
-    public void setCreatedOn(Date createdOn) {
+    public void setCreatedOn(LocalDateTime createdOn) {
         this.createdOn = createdOn;
     }
 
@@ -128,11 +128,11 @@ public class WdcpmksyProjectPhysicalPlanDetails {
         this.updatedBy = updatedBy;
     }
 
-    public Date getUpdatedOn() {
+    public LocalDateTime getUpdatedOn() {
         return updatedOn;
     }
 
-    public void setUpdatedOn(Date updatedOn) {
+    public void setUpdatedOn(LocalDateTime updatedOn) {
         this.updatedOn = updatedOn;
     }
 }

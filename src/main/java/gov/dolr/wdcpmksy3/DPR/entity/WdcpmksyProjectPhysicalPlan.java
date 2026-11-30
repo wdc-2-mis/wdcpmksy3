@@ -1,7 +1,7 @@
 package gov.dolr.wdcpmksy3.DPR.entity;
 
 import jakarta.persistence.*;
-import java.util.Date;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,7 +33,7 @@ public class WdcpmksyProjectPhysicalPlan {
 
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = "createdon")
-    private Date createdOn;
+    private LocalDateTime createdOn;
 
     @Column(name = "request_ip", length = 20)
     private String requestIp;
@@ -43,7 +43,7 @@ public class WdcpmksyProjectPhysicalPlan {
 
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = "updatedon")
-    private Date updatedOn;
+    private LocalDateTime updatedOn;
 
     @OneToMany(mappedBy = "plan",
             cascade = CascadeType.ALL,
@@ -99,11 +99,11 @@ public class WdcpmksyProjectPhysicalPlan {
         this.createdBy = createdBy;
     }
 
-    public Date getCreatedOn() {
+    public LocalDateTime getCreatedOn() {
         return createdOn;
     }
 
-    public void setCreatedOn(Date createdOn) {
+    public void setCreatedOn(LocalDateTime createdOn) {
         this.createdOn = createdOn;
     }
 
@@ -123,11 +123,11 @@ public class WdcpmksyProjectPhysicalPlan {
         this.updatedBy = updatedBy;
     }
 
-    public Date getUpdatedOn() {
+    public LocalDateTime getUpdatedOn() {
         return updatedOn;
     }
 
-    public void setUpdatedOn(Date updatedOn) {
+    public void setUpdatedOn(LocalDateTime updatedOn) {
         this.updatedOn = updatedOn;
     }
 

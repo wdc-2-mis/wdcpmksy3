@@ -94,17 +94,16 @@
 				// =========================
 				// GET FIELD VALUES
 				// =========================
-				const district = document.getElementById("district");
+				const superHead = document.getElementById("superHead");
 				const project = document.getElementById("project");
+				const fyear = document.getElementById("fyear");
 				const head = document.getElementById("head");
 				const activity = document.getElementById("activity");
 				const target = document.getElementById("target");
-				// =========================
-				// DISTRICT
-				// =========================
-				if(district.value.trim() === ""){
+				
+				if(superHead.value.trim() === ""){
 					e.preventDefault();
-					showError(district,"Please select District.");
+					showError(superHead,"Please select the SuperHead Name.");
 					return;
 				}
 				// =========================
@@ -113,6 +112,14 @@
 				if(project.value.trim() === ""){
 					e.preventDefault();
 					showError(project,"Project Name is missing.");
+					return;
+				}
+				// =========================
+				// financial Year
+				// =========================
+				if(fyear.value.trim() === ""){
+					e.preventDefault();
+					showError(fyear,"Please select Financial Year.");
 					return;
 				}
 				// =========================
@@ -163,7 +170,7 @@
 	    document.querySelectorAll(".editBtn").forEach(function (btn) {
 			btn.addEventListener("click", function () {
 				let id = this.getAttribute("data-id");
-				fetch("/getOtherDtlEditById?id=" + id)
+				fetch("/getAnnualDPRTargetDtlEditById?id=" + id)
 					.then(response => {
 						if (!response.ok) {
 							throw new Error("Failed to fetch edit data");
@@ -172,10 +179,10 @@
 					})
 					.then(data => {
 						// Hidden ID
-						document.getElementById("otherId").value = data.id;
+						document.getElementById("planDtlId").value = data.id;
 						// Readonly fields
-						document.getElementById("editDistrict").value = data.district ?? "";
 						document.getElementById("editProject").value = data.project ?? "";
+						document.getElementById("editFyear").value = data.fyear ?? "";
 						document.getElementById("editHead").value = data.head ?? "";
 						document.getElementById("editActivity").value = data.activity ?? "";
 						document.getElementById("editUnit").textContent = data.unit ?? "";
@@ -265,6 +272,9 @@
 		    activityElement.addEventListener("change", function () {
 		        console.log("Activity changed:", this.value);
 		        const actId = this.value;
+				const superHead = document.getElementById("superHead").value;
+				const head = document.getElementById("head").value;
+				const finYrCd = document.getElementById("fyear").value;
 		        const unitSpan = document.getElementById("unitDesc");
 		        const projectId = document.getElementById("project").value;
 				unitSpan.textContent = "";
@@ -273,39 +283,28 @@
 		            unitSpan.textContent = "";
 		            return;
 		        }
-		        fetch('/getUnitDescByOtherActivity?actId=' + encodeURIComponent(actId))
-		            .then(response => {
-		                if (!response.ok) {
-		                    throw new Error("Unit description not found");
-		                }
-		                return response.text();
-		            })
-		            .then(unitDesc => {
-		                unitSpan.textContent = unitDesc;
-		            })
-		            .catch(error => {
-		                console.error("Error fetching unit description:", error);
-		                unitSpan.textContent = "";
-		            });
-		        // Check whether activity already exists
-		        fetch('/checkProjectActivityExistsOther?pprid='
-		            + encodeURIComponent(projectId)
-		            + '&actId=' + encodeURIComponent(actId))
-		            .then(response => {
-		                if (!response.ok) {
-		                    throw new Error("Failed to check existing activity");
-		                }
-		                return response.text();
-		            })
-		            .then(result => {
-		                if (result.trim() === "EXISTS") {
-		                    activityElement.value = "";
-		                    showError(activityElement, "This Activity data already exists for the selected Project. Please select a different Activity.");
-		                } else {
-		                    hideError(activityElement);
-		                }
-		            })
-		            .catch(error => console.error(error));
+				fetch('/getUnitDescByActivityAnnually?superHead=' +encodeURIComponent(superHead) +'&head=' + encodeURIComponent(head) 
+				  + '&actId=' + encodeURIComponent(actId) + '&projectId=' + encodeURIComponent(projectId) +'&finYrCd=' + encodeURIComponent(finYrCd))
+				.then(response => {
+				    if (!response.ok) {
+				        throw new Error("Unit description not found");
+				    }
+				    return response.json();
+				})
+				.then(data => {
+				    unitSpan.textContent = data.unitDesc;
+
+				    if (data.status === 'EXISTS') {
+						activityElement.value = "";
+						showError(activityElement, "This Activity data already exists for the selected Project and Financial Year. Please select a different Activity.");
+					} else {
+						hideError(activityElement);
+					}
+				})
+				.catch(error => {
+				    console.error("Error fetching unit description:", error);
+				    unitSpan.textContent = "";
+				});
 		    });
 		}
 
@@ -403,7 +402,6 @@
 			</div>
 	        <div class="card-body">
 	            <form th:action="@{/saveDPRAnnualTarget}" method="post" id="projectForm">
-					<input type="hidden" id="pprId" name="pprId" th:value="${pprId}">
 					<div class="row mb-4">
 						<div class="col-md-2">
 							<label>Super Head Name:</label><span class="required">*</span>
@@ -517,11 +515,11 @@
 									<i class="fas fa-edit"></i>
 								</button>
 								<a th:if="${#strings.trim(data.status) != 'C'}" class="btn btn-danger btn-sm"
-									th:onclick="'deleteAlert(\'Are you sure you want to delete this record?\', function() { window.location.href = \'/deleteDPROtherTarget?id=' + ${data.otherId} + '\'; }); return false;'">
+									th:onclick="'deleteAlert(\'Are you sure you want to delete this record?\', function() { window.location.href = \'/deleteDPRAnnualTarget?id=' + ${data.otherId} + '\'; }); return false;'">
 									<i class="fas fa-trash"></i>
 								</a>
 								<a th:if="${#strings.trim(data.status) == 'D'}" class="btn btn-success btn-sm"
-									th:onclick="'completeAlert(\'Are you sure you want to complete this record??\', function() { window.location.href = \'/completeDprOtherTargetData?id=' + ${data.otherId} + '\'; }); return false;'">
+									th:onclick="'completeAlert(\'Are you sure you want to complete this record??\', function() { window.location.href = \'/completeDprAnnualTargetData?id=' + ${data.otherId} + '\'; }); return false;'">
 									<i class="fas fa-check"></i>
 								</a>
 								<span th:if="${#strings.trim(data.status) == 'C'}" class="badge bg-success">
@@ -560,7 +558,7 @@
 					</div>
 					<div class="modal-body">
 						<form id="editForm" th:action="@{/updateDPROtherTargetRecord}" method="post">
-							<input type="hidden" id="otherId" name="otherId">
+							<input type="hidden" id="planDtlId" name="planDtlId">
 							<div class="row mb-3">
 								<div class="col-md-2">
 									<label> Project: </label>
