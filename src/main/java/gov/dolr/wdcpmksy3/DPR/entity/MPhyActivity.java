@@ -30,10 +30,10 @@ public class MPhyActivity {
 	private BigDecimal seqNo; 
 	
 	@Column(name = "status", length = 1) 
-	private String status; 
+	private Character status; 
 	
-	@Column(name = "asset") 
-	private Integer asset; 
+	@Column(name = "asset", length = 1) 
+	private Character asset; 
 	
 	@Column(name = "created_by", length = 20) 
 	private String createdBy; 
@@ -85,17 +85,17 @@ public class MPhyActivity {
 		this.seqNo = seqNo; 
 	} 
 	
-	public String getStatus() { 
+	public Character getStatus() { 
 		return status; 
 	} 
-	public void setStatus(String status) { 
+	public void setStatus(Character status) { 
 		this.status = status; 
 	} 
 	
-	public Integer getAsset() { 
+	public Character getAsset() { 
 		return asset; 
 	} 
-	public void setAsset(Integer asset) { 
+	public void setAsset(Character asset) { 
 		this.asset = asset; 
 	} 
 	
