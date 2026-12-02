@@ -30,8 +30,8 @@ public class MState {
     @Column(name = "request_ip")
     private String requestIp;
     
-    @Column(name = "state_codelgd")
-    private String stateCodelgd;
+    @Column(name = "approval_req", length =1)
+    private Character approvalReq;
     
     private Integer wdcpmksy;
     
@@ -79,12 +79,12 @@ public class MState {
 		this.requestIp = requestIp;
 	}
 
-	public String getStateCodelgd() {
-		return stateCodelgd;
+	public Character getApprovalReq() {
+		return approvalReq;
 	}
 
-	public void setStateCodelgd(String stateCodelgd) {
-		this.stateCodelgd = stateCodelgd;
+	public void setApprovalReq(Character approvalReq) {
+		this.approvalReq = approvalReq;
 	}
 
 	public Integer getWdcpmksy() {
