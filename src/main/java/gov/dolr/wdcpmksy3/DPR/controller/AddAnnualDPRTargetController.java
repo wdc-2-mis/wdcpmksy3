@@ -20,11 +20,13 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import gov.dolr.wdcpmksy3.DPR.Dto.DprHeadCodeAndDescDto;
+import gov.dolr.wdcpmksy3.DPR.Dto.WdcpmksyProjectPhysicalPlanDtlDto;
 import gov.dolr.wdcpmksy3.DPR.entity.DprDetails;
 import gov.dolr.wdcpmksy3.DPR.entity.DprOtherDtl;
 import gov.dolr.wdcpmksy3.DPR.entity.WdcpmksyProjectPhysicalPlanDetails;
 import gov.dolr.wdcpmksy3.DPR.repository.MOtherHeadsRepository;
 import gov.dolr.wdcpmksy3.DPR.repository.MPhyHeadsRepository;
+import gov.dolr.wdcpmksy3.DPR.repository.WdcpmksyProjectPhysicalPlanDetailsRepository;
 import gov.dolr.wdcpmksy3.DPR.service.AddAnnualDPRTargetService;
 import gov.dolr.wdcpmksy3.PPR.entity.MPpr;
 import gov.dolr.wdcpmksy3.PPR.service.FinYearService;
@@ -53,10 +55,13 @@ public class AddAnnualDPRTargetController {
 	@Autowired
 	private AddAnnualDPRTargetService addAnnualDPRTargetServ;
 	
+	@Autowired
+	private WdcpmksyProjectPhysicalPlanDetailsRepository wdcpmksyProjectPhysicalPlanDetailsRepo;
+	
 	@GetMapping("/addDPRAnnualTarget")
     public String getDPRAnnualTarget(@RequestParam(required = false) String superHead, HttpSession session, 
     		Model model, @RequestParam(required = false) Integer project, @RequestParam(required = false) Integer fyear, @RequestParam(required = false) String head) {
-		
+		List<WdcpmksyProjectPhysicalPlanDtlDto> dprAnnualTargetList = new ArrayList<>();
 		String userid=(String)session.getAttribute("userid");
 		if(userid==null){
             return "redirect:/login";
@@ -66,33 +71,37 @@ public class AddAnnualDPRTargetController {
 		List<MPpr> projectList = projectMappings.stream()
 	            .map(WdcpmksyUserProjectMap::getProject)
 	            .filter(Objects::nonNull).sorted(Comparator.comparing(MPpr::getProjectName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))).toList();
-		if(superHead != null) {
-			if(project != null) {
-				List<DprHeadCodeAndDescDto> dtolist = addAnnualDPRTargetServ.getDPRHeadList(superHead, project);
-				model.addAttribute("pprId", project);
-				model.addAttribute("finYearList", finService.getFinYearCdAndDesc());
-				model.addAttribute("headList", dtolist);
-				if(fyear != null)
-					model.addAttribute("selectedFinYrCd", fyear);
+		Integer dcode = projectList.get(0).getDistrict().getDcode();
+		boolean comCheck = false;
+		if(project != null) {
+			model.addAttribute("pprId", project);
+			model.addAttribute("finYearList", finService.getFinYearCdAndDesc());
+			if(fyear != null) {
+				model.addAttribute("selectedFinYrCd", fyear);
+				dprAnnualTargetList = addAnnualDPRTargetServ.getProjPhyPlanDtlListByProjAndFyear(project, fyear);
+				comCheck = dprAnnualTargetList != null && dprAnnualTargetList.stream().anyMatch(dtl -> dtl.getStatus() != null && dtl.getStatus() == 'C');
+				model.addAttribute("comCheck", comCheck);
+				if(comCheck)
+					model.addAttribute("error", "Your Physical Annual Action Plan is already Approved/Forwarded for the Selected Project and Financial Year.");
+				if(superHead != null) {
+					List<DprHeadCodeAndDescDto> dtolist = addAnnualDPRTargetServ.getDPRHeadList(superHead, project);
+					model.addAttribute("headList", dtolist);
+					model.addAttribute("superHead",superHead);
+				}
 				if(head != null) {
 					model.addAttribute("activityList", addAnnualDPRTargetServ.getDPRActivityList(superHead, head));
 					model.addAttribute("selectedHead", head);
 				}
+				Map<String, String> superHeadMap = new LinkedHashMap<>();
+				superHeadMap.put("EPA", "EPA/Livlihood/Production");
+				superHeadMap.put("NRM", "NRM");
+				superHeadMap.put("Other", "Other");
+				model.addAttribute("superHeadMap",superHeadMap);
 			}
-			model.addAttribute("superHead",superHead);
-			model.addAttribute("pprList", projectList);
 		}
-			
-		Map<String, String> superHeadMap = new LinkedHashMap<>();
-		superHeadMap.put("EPA", "EPA/Livlihood/Production");
-		superHeadMap.put("NRM", "NRM");
-		superHeadMap.put("Other", "Other");
-		List<WdcpmksyProjectPhysicalPlanDetails> dprAnnualTargetList = new ArrayList<>();
-		
-		
-		model.addAttribute("superHeadMap",superHeadMap);
-//		model.addAttribute("dprOtherTargetList", dprOtherDtlList);
-//		model.addAttribute("statusCheck", dprOtherDtlList != null && dprOtherDtlList.stream().anyMatch(dtl -> dtl.getStatus() != null && dtl.getStatus() == 'D'));
+		model.addAttribute("pprList", projectList);
+		model.addAttribute("dprAnnualTargetList", dprAnnualTargetList);
+		model.addAttribute("statusCheck", dprAnnualTargetList != null && dprAnnualTargetList.stream().anyMatch(dtl -> dtl.getStatus() != null && dtl.getStatus() == 'D'));
 		return "dpr/addAnnualDPRTarget";
 	}
 	
@@ -104,7 +113,7 @@ public class AddAnnualDPRTargetController {
 	    String status = null;
 	    unitDesc = addAnnualDPRTargetServ.getUnitDescByActivity(superHead, head, actId);
 	    // Check if this activity already exists for the given project + head
-	    status = addAnnualDPRTargetServ.checkExistsActivity(projectId, finYrCd, actId);
+	    status = addAnnualDPRTargetServ.checkExistsActivity(superHead, head, projectId, finYrCd, actId);
 	    if (unitDesc == null) {
 	        return ResponseEntity.notFound().build();
 	    }
@@ -116,30 +125,27 @@ public class AddAnnualDPRTargetController {
 	
 	@PostMapping("/saveDPRAnnualTarget")
 	public String saveDPRAnnualTarget(@RequestParam String superHead, @RequestParam Integer project,
-			@RequestParam Integer fyear,
-	        @RequestParam String head,
-	        @RequestParam Integer activity,
-	        @RequestParam BigDecimal target,
-	        @RequestParam String action,
-	        HttpSession session,
-	        HttpServletRequest request,
-	        RedirectAttributes redirectAttributes) {
+	        @RequestParam Integer fyear, @RequestParam String head, @RequestParam Integer activity,
+	        @RequestParam BigDecimal target, @RequestParam String action, HttpSession session,
+	        HttpServletRequest request, RedirectAttributes redirectAttributes) {
 	    String userid = (String) session.getAttribute("userid");
 	    if (userid == null) {
 	        return "redirect:/login";
 	    }
-	    if (superHead == null || project == null|| fyear == null || head == null || activity == null || target == null || target.compareTo(BigDecimal.ZERO) < 0) {
-	        redirectAttributes.addFlashAttribute("errorMessage", "Please enter valid project, head, activity and target details.");
-	        return "redirect:/addAnnualDPRTarget";
-	    }
 	    try {
-	    	addAnnualDPRTargetServ.saveDPRAnnualTarget(superHead, project, fyear, activity, target, userid, CommonFunctions.getClientIpAddr(request), head);
+	        if (target.compareTo(BigDecimal.ZERO) <= 0) {
+	            redirectAttributes.addFlashAttribute(
+	                "error", "Please enter a valid target greater than zero."
+	            );
+	            return "redirect:/addDPRAnnualTarget";
+	        }
+	        addAnnualDPRTargetServ.saveDPRAnnualTarget(superHead, project, fyear, activity, target, userid, CommonFunctions.getClientIpAddr(request), head);
 	        redirectAttributes.addFlashAttribute("success", "DPR Annual Target saved successfully.");
-	    } catch (RuntimeException e) {
-	        redirectAttributes.addFlashAttribute("error", "Unable to save DPR Annual Target.");
+	    } catch (Exception e) {
+	        e.printStackTrace();
+	        redirectAttributes.addFlashAttribute("error", "Unable to save DPR Annual Target: " + e.getMessage());
 	    }
-
-	    return "redirect:/addAnnualDPRTarget";
+	    return "redirect:/addDPRAnnualTarget";
 	}
 	
 	@GetMapping("/getAnnualDPRTargetDtlEditById")
@@ -160,7 +166,7 @@ public class AddAnnualDPRTargetController {
 	        redirectAttributes.addFlashAttribute("error","Unable to delete record.");
 	        e.printStackTrace();
 	    }
-		return "redirect:/addAnnualDPRTarget";
+		return "redirect:/addDPRAnnualTarget";
     }
 	
 	@PostMapping("/updateDPRAnnualTargetRecord")
@@ -181,29 +187,23 @@ public class AddAnnualDPRTargetController {
 		e.printStackTrace();
 		redirectAttributes.addFlashAttribute("error", "Unable to Update DPR Annual Target.");
 	}
-	    return "redirect:/addAnnualDPRTarget";
+	    return "redirect:/addDPRAnnualTarget";
 	}	
 	
 	@GetMapping("/completeDprAnnualTargetData")
 	public String completeDprAnnualTargetData(@RequestParam(value = "id", required = false) Integer id,
-	        @RequestParam(value = "ids", required = false) List<Integer> ids, RedirectAttributes redirectAttributes) {
+			@RequestParam("remarks") String remarks, RedirectAttributes redirectAttributes) {
 	    try {
 	        if (id != null) {
-	        	addAnnualDPRTargetServ.completeDprAnnualTargetData(id);
+	        	addAnnualDPRTargetServ.completeDprAnnualTargetData(id, remarks);
 	        	redirectAttributes.addFlashAttribute("success", "Record completed successfully.");
-	        }
-	        else if (ids != null && !ids.isEmpty()) {
-	            for (Integer selectedId : ids) {
-	            	addAnnualDPRTargetServ.completeDprAnnualTargetData(selectedId);
-	            }
-	            redirectAttributes.addFlashAttribute("success", "All Records completed successfully.");
-	        } else 
+	        }else 
 	            redirectAttributes.addFlashAttribute("error", "No record selected.");
 	    } catch (Exception e) {
 	        redirectAttributes.addFlashAttribute("error", "Failed to complete records.");
 	    }
 
-	    return "redirect:/addAnnualDPRTarget";
+	    return "redirect:/addDPRAnnualTarget";
 	}
 
 }

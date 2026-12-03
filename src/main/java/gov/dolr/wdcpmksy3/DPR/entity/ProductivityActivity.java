@@ -18,8 +18,8 @@ public class ProductivityActivity {
     @Column(name = "is_active")
     private Boolean isActive;
 
-    @Column(name = "cover_area", length = 1)
-    private String coverArea;
+    @Column(name = "asset", length = 1)
+    private Character asset;
 
     @ManyToOne
     @JoinColumn(name = "unit_code", referencedColumnName = "unit_code")
@@ -58,12 +58,12 @@ public class ProductivityActivity {
 		this.isActive = isActive;
 	}
 
-	public String getCoverArea() {
-		return coverArea;
+	public Character getAsset() {
+		return asset;
 	}
 
-	public void setCoverArea(String coverArea) {
-		this.coverArea = coverArea;
+	public void setAsset(Character asset) {
+		this.asset = asset;
 	}
 
 	public MUnit getUnit() {

@@ -24,6 +24,9 @@ public class LivelihoodActivity {
 
     @Column(name = "livelihood_activity_name", length = 50)
     private String livelihoodActivityName;
+    
+    @Column(name = "asset", length = 1)
+    private Character asset;
 
     @Column(name = "request_ip", length = 20)
     private String requestIp;
@@ -62,7 +65,15 @@ public class LivelihoodActivity {
         this.livelihoodActivityName = livelihoodActivityName;
     }
 
-    public String getRequestIp() {
+    public Character getAsset() {
+		return asset;
+	}
+
+	public void setAsset(Character asset) {
+		this.asset = asset;
+	}
+
+	public String getRequestIp() {
         return requestIp;
     }
 

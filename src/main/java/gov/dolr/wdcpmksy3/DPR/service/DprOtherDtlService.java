@@ -47,15 +47,15 @@ public class DprOtherDtlService {
         this.mOtherActivityRepo = mOtherActivityRepo;
     }
 
-    @SuppressWarnings("null")
 	@Transactional
     public void saveOtherProjectPlan(Integer pprId, Integer activityId,
             BigDecimal target, String userid, String requestIp, String action) {
     	Integer headTypeId = 3;
     	LocalDateTime now = LocalDateTime.now();
-        MPpr ppr = mPprRepo.findById(pprId).orElse(null);
+        MPpr ppr = mPprRepo.findById(pprId).orElseThrow(() -> new RuntimeException("Project not found"));
         DprDetails dpr = dprDetailsRepo.findByPprPprId(pprId).orElse(null);
         if(dpr==null) {
+        	dpr = new DprDetails();
         	dpr.setPpr(ppr);
         	dpr.setStatus('D');
         	MDprHead headType = mDprHeadRepo.getById(headTypeId);

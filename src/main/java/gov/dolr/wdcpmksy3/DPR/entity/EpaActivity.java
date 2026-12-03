@@ -17,6 +17,9 @@ public class EpaActivity {
 
     @Column(name = "is_active")
     private Boolean isActive;
+    
+    @Column(name = "asset", length = 1)
+    private Character asset;
 
     @ManyToOne
     @JoinColumn(name = "unit_code", referencedColumnName = "unit_code")
@@ -56,6 +59,14 @@ public class EpaActivity {
 
 	public void setIsActive(Boolean isActive) {
 		this.isActive = isActive;
+	}
+
+	public Character getAsset() {
+		return asset;
+	}
+
+	public void setAsset(Character asset) {
+		this.asset = asset;
 	}
 
 	public MUnit getUnit() {

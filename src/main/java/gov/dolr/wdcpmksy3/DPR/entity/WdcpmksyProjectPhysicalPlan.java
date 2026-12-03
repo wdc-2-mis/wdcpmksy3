@@ -9,7 +9,9 @@ import gov.dolr.wdcpmksy3.PPR.entity.MPpr;
 import gov.dolr.wdcpmksy3.PPR.entity.MFinYear;
 
 @Entity
-@Table(name = "wdcpmksy_project_physical_plan", schema = "public")
+@Table(name = "wdcpmksy_project_physical_plan", schema = "public", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_project_finyear",
+        		columnNames = {"proj_id", "fin_yr_cd"})})
 public class WdcpmksyProjectPhysicalPlan {
 
     @Id

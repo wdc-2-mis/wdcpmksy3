@@ -33,6 +33,16 @@ public interface WdcpmksyProjectPhysicalPlanDetailsRepository extends JpaReposit
     		+ " mh.seq_no NULLS LAST, ma.seq_no NULLS LAST", nativeQuery = true)
         List<PhysicalActionPlanViewProjection> getPhysicalActionPlanViewProjection( @Param("planId") Integer planId );
     
-    @Query("select count(d) > 0 from WdcpmksyProjectPhysicalPlanDetails d  WHERE d.plan.project.pprId = :projId AND d.phyActivityCode = :actId AND d.plan.finYear.finYrCd = :finYrCd")
-    boolean existsByProjIdAndFinYrCdAndActId(Integer projId, Integer finYrCd, Integer actId); 
+    @Query("select count(d) > 0 from WdcpmksyProjectPhysicalPlanDetails d  WHERE d.plan.project.pprId = :projId AND d.level = :Level and d.phyActivityCode = :actId AND d.plan.finYear.finYrCd = :finYrCd")
+    boolean existsByProjIdAndFinYrCdAndActId(Integer projId, Integer finYrCd, Character Level, Integer actId); 
+    
+    List<WdcpmksyProjectPhysicalPlanDetails> getListOfWdcpmksyProjectPhysicalPlanDetailsByPlan_project_district_dcodeOrderByPlan_statusDesc(Integer dcode);
+    
+    List<WdcpmksyProjectPhysicalPlanDetails> getListOfWdcpmksyProjectPhysicalPlanDetailsByLevelInAndPlan_project_district_dcodeOrderByPlan_statusDesc(Character level[], Integer dcode);
+    
+    List<WdcpmksyProjectPhysicalPlanDetails> getListOfWdcpmksyProjectPhysicalPlanDetailsByLevelInAndPlan_project_pprId(Character level[], Integer pprId);
+    
+    List<WdcpmksyProjectPhysicalPlanDetails> getListOfWdcpmksyProjectPhysicalPlanDetailsByLevelInAndPlan_project_pprIdAndPlan_finYear_finYrCd(Character level[], Integer pprId, Integer finYrCd);
+    
+    List<WdcpmksyProjectPhysicalPlanDetails> getListOfWdcpmksyProjectPhysicalPlanDetailsByPlan_project_pprIdAndPlan_finYear_finYrCd(Integer pprId, Integer finYrCd);
 }

@@ -4,21 +4,19 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import gov.dolr.wdcpmksy3.DPR.Dto.DprHeadCodeAndDescDto;
-import gov.dolr.wdcpmksy3.DPR.entity.DprDetails;
-import gov.dolr.wdcpmksy3.DPR.entity.DprOtherDtl;
+import gov.dolr.wdcpmksy3.DPR.Dto.WdcpmksyProjectPhysicalPlanDtlDto;
 import gov.dolr.wdcpmksy3.DPR.entity.EpaActivity;
-import gov.dolr.wdcpmksy3.DPR.entity.MDprHead;
 import gov.dolr.wdcpmksy3.DPR.entity.MOtherActivity;
 import gov.dolr.wdcpmksy3.DPR.entity.MOtherHeads;
 import gov.dolr.wdcpmksy3.DPR.entity.MPhyActivity;
@@ -35,12 +33,15 @@ import gov.dolr.wdcpmksy3.DPR.repository.MPhyHeadsRepository;
 import gov.dolr.wdcpmksy3.DPR.repository.ProductionActivityRepo;
 import gov.dolr.wdcpmksy3.DPR.repository.WdcpmksyProjectPhysicalPlanDetailsRepository;
 import gov.dolr.wdcpmksy3.DPR.repository.WdcpmksyProjectPhysicalPlanRepository;
+import gov.dolr.wdcpmksy3.DPR.repository.WdcpmksyProjectPhysicalPlanTranxRepository;
 import gov.dolr.wdcpmksy3.PPR.entity.LivelihoodActivity;
 import gov.dolr.wdcpmksy3.PPR.entity.MFinYear;
 import gov.dolr.wdcpmksy3.PPR.entity.MPpr;
 import gov.dolr.wdcpmksy3.PPR.repository.LivelihoodActivityRepository;
 import gov.dolr.wdcpmksy3.PPR.repository.MPprRepository;
 import gov.dolr.wdcpmksy3.PPR.repository.WdcpmksyMFinYearRepository;
+import gov.dolr.wdcpmksy3.entity.WdcpmksyUserMap;
+import gov.dolr.wdcpmksy3.repository.WdcpmksyUserMapRepository;
 import jakarta.transaction.Transactional;
 
 @Service
@@ -77,7 +78,13 @@ public class AddAnnualDPRTargetService {
 	private WdcpmksyProjectPhysicalPlanDetailsRepository wdcpmksyProjectPhysicalPlanDetailsRepo;
 	
 	@Autowired
+	private WdcpmksyProjectPhysicalPlanTranxRepository wdcpmksyProjectPhysicalPlanTranxRepo;
+	
+	@Autowired
     private MPprRepository mPprRepo;
+	
+	@Autowired
+	private WdcpmksyUserMapRepository wdcpmksyUserMapRepo;
 	
 	@Autowired
 	private WdcpmksyMFinYearRepository finYearRepo;
@@ -170,7 +177,7 @@ public class AddAnnualDPRTargetService {
 	}
 	
 	public String getUnitDescByActivity(String superHead, String head, Integer actId) {
-	    String unitDesc = mOtherActivityRepo.findUnitDescByOtherActivityId(actId);
+	    String unitDesc = null;
 	    if ("Other".equalsIgnoreCase(superHead)) {
 	    	unitDesc = mOtherActivityRepo.findUnitDescByOtherActivityId(actId);
 	    }else if ("NRM".equalsIgnoreCase(superHead)) {
@@ -191,8 +198,9 @@ public class AddAnnualDPRTargetService {
 	    return unitDesc;
 	}
 	
-	public String checkExistsActivity(Integer projId, Integer finYrCd, Integer actId) {
-	    boolean exists = wdcpmksyProjectPhysicalPlanDetailsRepo.existsByProjIdAndFinYrCdAndActId(projId, finYrCd, actId);
+	public String checkExistsActivity(String superHead, String head, Integer projId, Integer finYrCd, Integer actId) {
+		Character level = "EPA".equalsIgnoreCase(superHead) ? head.charAt(0) : superHead.charAt(0);
+	    boolean exists = wdcpmksyProjectPhysicalPlanDetailsRepo.existsByProjIdAndFinYrCdAndActId(projId, finYrCd, level, actId);
 	    return exists?"EXISTS":"NOT_EXISTS";
 	}
 	
@@ -200,10 +208,11 @@ public class AddAnnualDPRTargetService {
 	public void saveDPRAnnualTarget(String superHead, Integer project, Integer fyear, Integer activity,
             BigDecimal target, String userid, String requestIp, String head) {
 		LocalDateTime now = LocalDateTime.now();
-        MPpr ppr = mPprRepo.findById(project).orElse(null);
-        MFinYear finyear = finYearRepo.getById(fyear);
-        WdcpmksyProjectPhysicalPlan plan = wdcpmksyProjectPhysicalPlanRepo.findByProject_PprIdAndFinYear_FinYrCd(project, fyear).orElse(null);
+		MPpr ppr = mPprRepo.findById(project).orElseThrow(() -> new RuntimeException("Project not found"));
+		MFinYear finyear = finYearRepo.findById(fyear).orElseThrow(() -> new RuntimeException("Financial Year not found"));
+		WdcpmksyProjectPhysicalPlan plan = wdcpmksyProjectPhysicalPlanRepo.findByProject_PprIdAndFinYear_FinYrCd(project, fyear).orElse(null);
         if(plan == null) {
+        	plan = new WdcpmksyProjectPhysicalPlan();
         	plan.setProject(ppr);
             plan.setFinYear(finyear);
             plan.setStatus('D');
@@ -216,13 +225,122 @@ public class AddAnnualDPRTargetService {
         WdcpmksyProjectPhysicalPlanDetails planDetails = new WdcpmksyProjectPhysicalPlanDetails();
         planDetails.setPlan(plan);
         planDetails.setPhyActivityCode(activity);
+        Map<String, String> map =  getDataByHeadLevel("EPA".equalsIgnoreCase(superHead)?head.charAt(0):superHead.charAt(0), planDetails);
         planDetails.setLevel("EPA".equalsIgnoreCase(superHead)?head.charAt(0):superHead.charAt(0));
+        planDetails.setWorkCreated(map.get("asset"));
         planDetails.setQtyPlanned(target);
         planDetails.setCreatedBy(userid);
         planDetails.setCreatedOn(now);
         planDetails.setRequestIp(requestIp);
         wdcpmksyProjectPhysicalPlanDetailsRepo.save(planDetails);
     }
+	
+	public List<WdcpmksyProjectPhysicalPlanDtlDto> getProjectPhysicalPlanDtlListByDcode(Integer dcode){
+		List<WdcpmksyProjectPhysicalPlanDetails> dprAnnualTargetList = wdcpmksyProjectPhysicalPlanDetailsRepo.getListOfWdcpmksyProjectPhysicalPlanDetailsByPlan_project_district_dcodeOrderByPlan_statusDesc(dcode);
+		
+		return getDtoListFromProjectPhyPlanDtlList(dprAnnualTargetList);
+	}
+	
+	public List<WdcpmksyProjectPhysicalPlanDtlDto> getProjectPhysicalPlanDtlListBySuperHeadAndDcode(String superHead, Integer dcode){
+		Character[] heads = "EPA".equalsIgnoreCase(superHead) ? new Character[]{'E', 'L', 'P'} : "Other".equalsIgnoreCase(superHead) ? new Character[]{'O'} : new Character[]{'N'};
+		List<WdcpmksyProjectPhysicalPlanDetails> dprAnnualTargetList = wdcpmksyProjectPhysicalPlanDetailsRepo.getListOfWdcpmksyProjectPhysicalPlanDetailsByLevelInAndPlan_project_district_dcodeOrderByPlan_statusDesc(heads, dcode);
+		
+		return getDtoListFromProjectPhyPlanDtlList(dprAnnualTargetList);
+	}
+	
+	public List<WdcpmksyProjectPhysicalPlanDtlDto> getProjPhyPlanDtlListBySuperHeadAndProj(String superHead, Integer projId){
+		Character[] heads = "EPA".equalsIgnoreCase(superHead) ? new Character[]{'E', 'L', 'P'} : "Other".equalsIgnoreCase(superHead) ? new Character[]{'O'} : new Character[]{'N'};
+		List<WdcpmksyProjectPhysicalPlanDetails> dprAnnualTargetList = wdcpmksyProjectPhysicalPlanDetailsRepo.getListOfWdcpmksyProjectPhysicalPlanDetailsByLevelInAndPlan_project_pprId(heads, projId);
+		
+		return getDtoListFromProjectPhyPlanDtlList(dprAnnualTargetList);
+	}
+	
+	public List<WdcpmksyProjectPhysicalPlanDtlDto> getProjPhyPlanDtlListBySuperHeadAndProjAndFyear(String superHead, Integer projId, Integer finYrCd){
+		Character[] heads = "EPA".equalsIgnoreCase(superHead) ? new Character[]{'E', 'L', 'P'} : "Other".equalsIgnoreCase(superHead) ? new Character[]{'O'} : new Character[]{'N'};
+		List<WdcpmksyProjectPhysicalPlanDetails> dprAnnualTargetList = wdcpmksyProjectPhysicalPlanDetailsRepo.getListOfWdcpmksyProjectPhysicalPlanDetailsByLevelInAndPlan_project_pprIdAndPlan_finYear_finYrCd(heads, projId, finYrCd);
+		
+		return getDtoListFromProjectPhyPlanDtlList(dprAnnualTargetList);
+	}
+	
+	public List<WdcpmksyProjectPhysicalPlanDtlDto> getProjPhyPlanDtlListByProjAndFyear(Integer projId, Integer finYrCd){
+		List<WdcpmksyProjectPhysicalPlanDetails> dprAnnualTargetList = wdcpmksyProjectPhysicalPlanDetailsRepo.getListOfWdcpmksyProjectPhysicalPlanDetailsByPlan_project_pprIdAndPlan_finYear_finYrCd(projId, finYrCd);
+		
+		return getDtoListFromProjectPhyPlanDtlList(dprAnnualTargetList);
+	}
+	
+	public List<WdcpmksyProjectPhysicalPlanDtlDto> getDtoListFromProjectPhyPlanDtlList(List<WdcpmksyProjectPhysicalPlanDetails> dprAnnualTargetList){
+		List<WdcpmksyProjectPhysicalPlanDtlDto> dtoList = new ArrayList<>();
+		dtoList = dprAnnualTargetList.stream().map(data -> {
+		    WdcpmksyProjectPhysicalPlanDtlDto dto = new WdcpmksyProjectPhysicalPlanDtlDto();
+		    dto.setPlanDtlId(data.getPlanDtlId());
+		    dto.setPlanId(data.getPlan().getPlanId());
+		    dto.setProjId(data.getPlan().getProject().getPprId());
+		    dto.setProject(data.getPlan().getProject().getProjectName());
+		    dto.setFinYrCd(data.getPlan().getFinYear().getFinYrCd());
+		    dto.setFinYear(data.getPlan().getFinYear().getFinYrDesc());
+		    String Level = data.getLevel().equals('E') || data.getLevel().equals('L') || data.getLevel().equals('P') ? "EPA/Livlihood/Production" : data.getLevel().equals('N') ? "NRM" : "Other";
+		    dto.setLevel(Level);
+		    dto.setStatus(data.getPlan().getStatus());
+		    Character head = data.getLevel();
+		    Map<String, String> map = getDataByHeadLevel(head,data);
+		    
+		    dto.setHeadCode(head.toString());
+		    dto.setHeadDesc(map.get("headDesc"));
+		    dto.setActivityId(data.getPhyActivityCode());
+		    dto.setActivityDesc(map.get("actDesc"));
+		    dto.setUnitDesc(map.get("unitDesc"));
+		    dto.setQtyPlanned(data.getQtyPlanned());
+		    dto.setWorkCreated(data.getWorkCreated());
+		    return dto;
+		}).toList();
+		
+		return dtoList;
+	}
+	
+	public Map<String, String> getDataByHeadLevel(Character head, WdcpmksyProjectPhysicalPlanDetails data){
+		String headDesc = null;
+	    String actDesc = null;
+	    String unitDesc = null;
+	    Character asset = null;
+		switch (head) {
+		case 'E':
+			headDesc = "EPA";
+			actDesc = epaActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getDescription()).orElse(null);
+			unitDesc = epaActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getUnit().getUnitDesc()).orElse(null);
+			asset = epaActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getAsset()).orElse(null);
+			break;
+		case 'L':
+			headDesc = "Livelihood";
+			actDesc = livelihoodActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getLivelihoodActivityName()).orElse(null);
+			unitDesc = livelihoodActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getUnit().getUnitDesc()).orElse(null);
+			asset = livelihoodActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getAsset()).orElse(null);
+			break;
+		case 'P':
+			headDesc = "Production";
+			actDesc = productionActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getDescription()).orElse(null);
+			unitDesc = productionActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getUnit().getUnitDesc()).orElse(null);
+			asset = productionActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getAsset()).orElse(null);
+			break;
+		case 'O':
+			headDesc = mOtherActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getOtherHeads().getOtherHeadDesc()).orElse(null);
+			actDesc = mOtherActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getOtherActivityDesc()).orElse(null);
+			unitDesc = mOtherActivityRepo.findUnitDescByOtherActivityId(data.getPhyActivityCode());
+			break;
+		case 'N':
+			headDesc = mPhyActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getHead().getHeadDesc()).orElse(null);
+			actDesc = mPhyActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getActivityDesc()).orElse(null);
+			unitDesc = mPhyActivityRepo.findUnitDescByActivityCode(data.getPhyActivityCode());
+			asset = mPhyActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getAsset()).orElse(null);
+			break;
+		}
+		Map<String, String> map = new LinkedHashMap<>();
+		map.put("headDesc", headDesc);
+		map.put("actDesc", actDesc);
+		map.put("unitDesc", unitDesc);
+		map.put("asset", asset !=null ? asset.toString() : null);
+		
+		return map;
+	}
 	
 	public Map<String,Object> getAnnualDPRTargetDtlEditById(@RequestParam Integer id) {
 		WdcpmksyProjectPhysicalPlanDetails data = wdcpmksyProjectPhysicalPlanDetailsRepo.getById(id);
@@ -231,36 +349,11 @@ public class AddAnnualDPRTargetService {
 	    map.put("project", data.getPlan().getProject().getProjectName());
 	    map.put("fyear", data.getPlan().getFinYear().getFinYrDesc());
 	    Character head = data.getLevel();
-	    String headDesc = null;
-	    String actDesc = null;
-	    String unitDesc = null;
-	    switch (head) {
-	    	case 'E':
-	    		headDesc = "EPA";
-	    		actDesc = epaActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getDescription()).orElse(null);
-	    		break;
-	    	case 'L':
-	    		headDesc = "Livelihood";
-	    		actDesc = livelihoodActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getLivelihoodActivityName()).orElse(null);
-	    		break;
-	    	case 'P':
-	    		headDesc = "Produciton";
-	    		actDesc = productionActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getDescription()).orElse(null);
-	    		break;
-	    	case 'O':
-	    		headDesc = "Other";
-	    		actDesc = mOtherActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getOtherActivityDesc()).orElse(null);
-	    		unitDesc = mOtherActivityRepo.findUnitDescByOtherActivityId(data.getPhyActivityCode());
-	    		break;
-	    	case 'N':
-	    		headDesc = "NRM";
-	    		actDesc = mPhyActivityRepo.findById(data.getPhyActivityCode()).map(e -> e.getActivityDesc()).orElse(null);
-	    		unitDesc = mPhyActivityRepo.findUnitDescByActivityCode(data.getPhyActivityCode());
-	    		break;
-	    }
-	    map.put("head", headDesc);
-	    map.put("activity", actDesc);
-	    map.put("unit", unitDesc);
+	    Map<String, String> descMap = getDataByHeadLevel(head,data);
+	    
+	    map.put("head", descMap.get("headDesc"));
+	    map.put("activity", descMap.get("actDesc"));
+	    map.put("unit", descMap.get("unitDesc"));
 	    map.put("target", data.getQtyPlanned());
 	    return map;
 	}
@@ -288,7 +381,8 @@ public class AddAnnualDPRTargetService {
 		return state;	
 	}
 	
-	public void completeDprAnnualTargetData(Integer id) {
+	public void completeDprAnnualTargetData(Integer id, String remarks) {
+		List<WdcpmksyUserMap> userMapList = wdcpmksyUserMapRepo.getListOfWdcpmksyUserMapByDistrict_dcodeAndUser_userType(id, "DI");
 		WdcpmksyProjectPhysicalPlan plan = wdcpmksyProjectPhysicalPlanRepo.findById(id).orElseThrow(() -> new RuntimeException("Record not found"));
 		plan.setStatus('C');
 		wdcpmksyProjectPhysicalPlanRepo.save(plan);
