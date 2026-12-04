@@ -24,9 +24,11 @@ import gov.dolr.wdcpmksy3.DPR.Dto.WdcpmksyProjectPhysicalPlanDtlDto;
 import gov.dolr.wdcpmksy3.DPR.entity.DprDetails;
 import gov.dolr.wdcpmksy3.DPR.entity.DprOtherDtl;
 import gov.dolr.wdcpmksy3.DPR.entity.WdcpmksyProjectPhysicalPlanDetails;
+import gov.dolr.wdcpmksy3.DPR.entity.WdcpmksyProjectPhysicalPlanTranx;
 import gov.dolr.wdcpmksy3.DPR.repository.MOtherHeadsRepository;
 import gov.dolr.wdcpmksy3.DPR.repository.MPhyHeadsRepository;
 import gov.dolr.wdcpmksy3.DPR.repository.WdcpmksyProjectPhysicalPlanDetailsRepository;
+import gov.dolr.wdcpmksy3.DPR.repository.WdcpmksyProjectPhysicalPlanTranxRepository;
 import gov.dolr.wdcpmksy3.DPR.service.AddAnnualDPRTargetService;
 import gov.dolr.wdcpmksy3.PPR.entity.MPpr;
 import gov.dolr.wdcpmksy3.PPR.service.FinYearService;
@@ -58,6 +60,9 @@ public class AddAnnualDPRTargetController {
 	@Autowired
 	private WdcpmksyProjectPhysicalPlanDetailsRepository wdcpmksyProjectPhysicalPlanDetailsRepo;
 	
+	@Autowired
+	private WdcpmksyProjectPhysicalPlanTranxRepository wdcpmksyProjectPhysicalPlanTranxRepo;
+	
 	@GetMapping("/addDPRAnnualTarget")
     public String getDPRAnnualTarget(@RequestParam(required = false) String superHead, HttpSession session, 
     		Model model, @RequestParam(required = false) Integer project, @RequestParam(required = false) Integer fyear, @RequestParam(required = false) String head) {
@@ -68,11 +73,12 @@ public class AddAnnualDPRTargetController {
         }
 		Integer regId = Integer.parseInt(session.getAttribute("regid").toString());
 		List<WdcpmksyUserProjectMap> projectMappings = userProjectMapRepository.findByUser_RegId(regId);
-		List<MPpr> projectList = projectMappings.stream()
-	            .map(WdcpmksyUserProjectMap::getProject)
+		List<MPpr> projectList = projectMappings.stream().map(WdcpmksyUserProjectMap::getProject)
 	            .filter(Objects::nonNull).sorted(Comparator.comparing(MPpr::getProjectName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))).toList();
 		Integer dcode = projectList.get(0).getDistrict().getDcode();
 		boolean comCheck = false;
+		Character action = null;
+		Character status = null; 
 		if(project != null) {
 			model.addAttribute("pprId", project);
 			model.addAttribute("finYearList", finService.getFinYearCdAndDesc());
@@ -83,6 +89,12 @@ public class AddAnnualDPRTargetController {
 				model.addAttribute("comCheck", comCheck);
 				if(comCheck)
 					model.addAttribute("error", "Your Physical Annual Action Plan is already Approved/Forwarded for the Selected Project and Financial Year.");
+				else if(dprAnnualTargetList != null){
+					Integer planId = dprAnnualTargetList.get(0).getPlanId();
+					WdcpmksyProjectPhysicalPlanTranx tranx = new WdcpmksyProjectPhysicalPlanTranx();
+					tranx = wdcpmksyProjectPhysicalPlanTranxRepo.findFirstByPlan_PlanIdOrderBySentOnDesc(planId);
+					action = tranx.getSentTo().getRegId() == regId ? tranx.getAction() : 'F';
+				}
 				if(superHead != null) {
 					List<DprHeadCodeAndDescDto> dtolist = addAnnualDPRTargetServ.getDPRHeadList(superHead, project);
 					model.addAttribute("headList", dtolist);
@@ -99,9 +111,11 @@ public class AddAnnualDPRTargetController {
 				model.addAttribute("superHeadMap",superHeadMap);
 			}
 		}
+		status = comCheck ? 'C' : action != null ? action : 'D';
+		model.addAttribute("status", status);
 		model.addAttribute("pprList", projectList);
 		model.addAttribute("dprAnnualTargetList", dprAnnualTargetList);
-		model.addAttribute("statusCheck", dprAnnualTargetList != null && dprAnnualTargetList.stream().anyMatch(dtl -> dtl.getStatus() != null && dtl.getStatus() == 'D'));
+		model.addAttribute("statusCheck", dprAnnualTargetList != null && dprAnnualTargetList.stream().anyMatch(dtl -> dtl.getStatus() != null && dtl.getStatus() == 'D') && status == 'R');
 		return "dpr/addAnnualDPRTarget";
 	}
 	
@@ -191,11 +205,17 @@ public class AddAnnualDPRTargetController {
 	}	
 	
 	@GetMapping("/completeDprAnnualTargetData")
-	public String completeDprAnnualTargetData(@RequestParam(value = "id", required = false) Integer id,
+	public String completeDprAnnualTargetData(HttpSession session, @RequestParam(value = "id", required = false) Integer id,
 			@RequestParam("remarks") String remarks, RedirectAttributes redirectAttributes) {
+		Integer regId = Integer.parseInt(session.getAttribute("regid").toString());
+		List<WdcpmksyUserProjectMap> projectMappings = userProjectMapRepository.findByUser_RegId(regId);
+		List<MPpr> projectList = projectMappings.stream().map(WdcpmksyUserProjectMap::getProject)
+	            .filter(Objects::nonNull).sorted(Comparator.comparing(MPpr::getProjectName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))).toList();
+		Integer dcode = projectList.get(0).getDistrict().getDcode();
+		
 	    try {
 	        if (id != null) {
-	        	addAnnualDPRTargetServ.completeDprAnnualTargetData(id, remarks);
+	        	addAnnualDPRTargetServ.completeDprAnnualTargetData(id, dcode, regId, remarks);
 	        	redirectAttributes.addFlashAttribute("success", "Record completed successfully.");
 	        }else 
 	            redirectAttributes.addFlashAttribute("error", "No record selected.");

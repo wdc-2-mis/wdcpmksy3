@@ -1,6 +1,8 @@
 package gov.dolr.wdcpmksy3.DPR.service;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -24,6 +26,7 @@ import gov.dolr.wdcpmksy3.DPR.entity.MPhyHeads;
 import gov.dolr.wdcpmksy3.DPR.entity.ProductivityActivity;
 import gov.dolr.wdcpmksy3.DPR.entity.WdcpmksyProjectPhysicalPlan;
 import gov.dolr.wdcpmksy3.DPR.entity.WdcpmksyProjectPhysicalPlanDetails;
+import gov.dolr.wdcpmksy3.DPR.entity.WdcpmksyProjectPhysicalPlanTranx;
 import gov.dolr.wdcpmksy3.DPR.repository.DprEpaLivProdDtlRepo;
 import gov.dolr.wdcpmksy3.DPR.repository.EpaActivityRepo;
 import gov.dolr.wdcpmksy3.DPR.repository.MOtherActivityRepository;
@@ -41,6 +44,8 @@ import gov.dolr.wdcpmksy3.PPR.repository.LivelihoodActivityRepository;
 import gov.dolr.wdcpmksy3.PPR.repository.MPprRepository;
 import gov.dolr.wdcpmksy3.PPR.repository.WdcpmksyMFinYearRepository;
 import gov.dolr.wdcpmksy3.entity.WdcpmksyUserMap;
+import gov.dolr.wdcpmksy3.entity.WdcpmksyUserReg;
+import gov.dolr.wdcpmksy3.repository.UserRepository;
 import gov.dolr.wdcpmksy3.repository.WdcpmksyUserMapRepository;
 import jakarta.transaction.Transactional;
 
@@ -88,6 +93,9 @@ public class AddAnnualDPRTargetService {
 	
 	@Autowired
 	private WdcpmksyMFinYearRepository finYearRepo;
+	
+	@Autowired
+	private UserRepository userRegRepo; 
 	
 	public List<DprHeadCodeAndDescDto> getDPRHeadList(String superHead, Integer pprId) {
 	    List<DprHeadCodeAndDescDto> dtoList = new ArrayList<>();
@@ -381,11 +389,27 @@ public class AddAnnualDPRTargetService {
 		return state;	
 	}
 	
-	public void completeDprAnnualTargetData(Integer id, String remarks) {
-		List<WdcpmksyUserMap> userMapList = wdcpmksyUserMapRepo.getListOfWdcpmksyUserMapByDistrict_dcodeAndUser_userType(id, "DI");
+	/**
+	 * @param id
+	 * @param dcode
+	 * @param regId
+	 * @param remarks
+	 */
+	public void completeDprAnnualTargetData(Integer id, Integer dcode, Integer regId, String remarks) {
+		WdcpmksyUserMap userMap = wdcpmksyUserMapRepo.getWdcpmksyUserMapByState_approvalReqAndDistrict_dcodeAndUser_statusAndUser_userType('Y', dcode, "Active", "DI");
 		WdcpmksyProjectPhysicalPlan plan = wdcpmksyProjectPhysicalPlanRepo.findById(id).orElseThrow(() -> new RuntimeException("Record not found"));
-		plan.setStatus('C');
-		wdcpmksyProjectPhysicalPlanRepo.save(plan);
+		WdcpmksyProjectPhysicalPlanTranx tranx = new WdcpmksyProjectPhysicalPlanTranx();
+		WdcpmksyUserReg reg= userRegRepo.getById(regId.longValue());
+		LocalDateTime time = Timestamp.from(Instant.now()).toLocalDateTime();
+		
+		tranx.setAction('F');
+		tranx.setPlan(plan);
+		tranx.setRemarks(remarks);
+		tranx.setSentTo(userMap.getUser());
+		tranx.setSentFrom(reg);
+		tranx.setSentOn(time);
+		
+		wdcpmksyProjectPhysicalPlanTranxRepo.save(tranx);
 	}
 
 }

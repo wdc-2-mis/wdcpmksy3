@@ -67,6 +67,8 @@ public interface WdcpmksyProjectPhysicalPlanTranxRepository extends JpaRepositor
     		+ "user_type=(select distinct on (user_type) user_type from wdcpmksy_project_physical_plan_tranx, wdcpmksy_user_reg where plan_id=:planid and sent_to=:regId and sent_from=reg_id) ", nativeQuery = true)
     Integer getSentToByRegIdSLR(@Param("regId") Integer regId, @Param("planid") Integer planid);
     
+    WdcpmksyProjectPhysicalPlanTranx findFirstByPlan_PlanIdOrderBySentOnDesc(Integer planId);
+    
     
     
     
