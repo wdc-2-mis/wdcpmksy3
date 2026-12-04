@@ -18,7 +18,7 @@ public interface WdcpmksyProjectPhysicalPlanTranxRepository extends JpaRepositor
 
     List<WdcpmksyProjectPhysicalPlanTranx> findBySentFrom_RegIdOrderBySentOnDesc(Integer regId);
     
-    @Query(value = "select planid, projectdesc, case when a.status='R' then 'Rejected' when a.status='F' then 'Pending' else 'Completed' end as status, "
+    @Query(value = "select planid, projectdesc, case when a.status='R' then 'Refer Back/Rejected' when a.status='F' then 'Pending' else 'Completed' end as status, "
     		+ "case  when reg.user_type='PI' then 'PIA' when reg.user_type='DI' then 'District' else 'SLNA' end as currentlevel, "
     		+ "remarks, finyr, usertype from (select DISTINCT ON (tranx.plan_id) tranx.plan_id as planid, proj.project_name as projectdesc, "
     		+ "LAST_VALUE(action) OVER(PARTITION BY tranx.plan_id ORDER BY tranx.plan_id, tranx.sent_on RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING ) status, "
@@ -32,7 +32,7 @@ public interface WdcpmksyProjectPhysicalPlanTranxRepository extends JpaRepositor
     		+ "regid=reg.reg_id order by projectdesc, finyr", nativeQuery = true)
         List<PhysicalActionPlanTranxProjection> viewARMovement( @Param("regId") Integer regId );
     
-    @Query(value = "select planid, projectdesc, case when a.status='R' then 'Rejected' when a.status='F' then 'Pending' else 'Completed' end as status, "
+    @Query(value = "select planid, projectdesc, case when a.status='R' then 'Refer Back/Rejected' when a.status='F' then 'Pending' else 'Completed' end as status, "
     		+ "case  when reg.user_type='PI' then 'PIA' when reg.user_type='DI' then 'District' else 'SLNA' end as currentlevel, remarks, finyr, usertype "
     		+ "from (select DISTINCT ON (tranx.plan_id) tranx.plan_id as planid, proj.project_name as projectdesc, LAST_VALUE(action) OVER(PARTITION BY tranx.plan_id ORDER BY tranx.plan_id, "
     		+ " tranx.sent_on RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING ) status, LAST_VALUE(sent_to) OVER(PARTITION BY tranx.plan_id ORDER BY tranx.plan_id, "
@@ -45,14 +45,14 @@ public interface WdcpmksyProjectPhysicalPlanTranxRepository extends JpaRepositor
     		+ "order by tranx.plan_id, tranx.sent_on desc) a, wdcpmksy_user_reg reg where regid=reg.reg_id order by projectdesc, finyr", nativeQuery = true)
         List<PhysicalActionPlanTranxProjection> viewCompletePlan( @Param("regId") Integer regId );
     
-    @Query(value = "select planid, projectdesc, case when a.status='R' then 'Rejected' when a.status='F' then 'Pending' else 'Completed' end as status, "
+    @Query(value = "select planid, projectdesc, case when a.status='R' then 'Refer Back/Rejected' when a.status='F' then 'Pending' else 'Completed' end as status, "
     		+ "case  when reg.user_type='PI' then 'PIA' when reg.user_type='DI' then 'District' else 'SLNA' end as currentlevel, remarks, finyr, usertype "
     		+ "from (select DISTINCT ON (tranx.plan_id) tranx.plan_id as planid, proj.project_name as projectdesc, LAST_VALUE(action) OVER(PARTITION BY tranx.plan_id ORDER BY tranx.plan_id, "
     		+ "tranx.sent_on RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING ) status, LAST_VALUE(sent_to) OVER(PARTITION BY tranx.plan_id ORDER BY tranx.plan_id, "
     		+ "tranx.sent_on RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING ) regid ,LAST_VALUE(tranx.remarks) OVER(PARTITION BY tranx.plan_id ORDER BY tranx.plan_id, "
-    		+ "tranx.sent_on RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING ) remarks, yr.fin_yr_desc as finyr, \r\n"
+    		+ "tranx.sent_on RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING ) remarks, yr.fin_yr_desc as finyr, "
     		+ "(select case when user_type='PI' then 'PIA' when user_type='DI' then 'District' else 'SLNA' end from wdcpmksy_user_reg where reg_id=:regId) as userType "
-    		+ "from wdcpmksy_project_physical_plan_tranx tranx, wdcpmksy_project_physical_plan plan, m_ppr proj, m_fin_year yr \r\n"
+    		+ "from wdcpmksy_project_physical_plan_tranx tranx, wdcpmksy_project_physical_plan plan, m_ppr proj, m_fin_year yr "
     		+ "where tranx.plan_id=plan.plan_id and plan.proj_id = proj.ppr_id and plan.fin_yr_cd=yr.fin_yr_cd and tranx.plan_id in (select distinct plan_id "
     		+ "from wdcpmksy_project_physical_plan_tranx where sent_from=:regId or sent_to=:regId) order by tranx.plan_id, tranx.sent_on desc) a, "
     		+ "wdcpmksy_user_reg reg where regid=reg.reg_id order by  projectdesc, finyr", nativeQuery = true)

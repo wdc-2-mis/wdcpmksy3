@@ -765,7 +765,7 @@
 			            return "Forwarded";
 
 			        case "R":
-			            return "Back Forwarded/Reject";
+			            return "Refer Back/Reject";
 
 			        case "C":
 			            return "Approved";
@@ -1146,7 +1146,7 @@
 									        <div class="col-md-9">
 									            <select id="action" name="action" class="form-select" required>
 									                <option value="F">Approve</option>
-									                <option value="R">Reject</option>
+									                <option value="R">Refer Back/Reject</option>
 									            </select>
 									        </div>
 									    </div>
@@ -1164,7 +1164,7 @@
 									                      minlength="5"></textarea>
 
 									            <small id="remarkError" class="text-danger" style="display:none;">
-									                Remarks are mandatory when rejecting the plan
+									                Remarks are mandatory when Refer Back/Reject the plan
 									            </small>
 									        </div>
 									    </div>
