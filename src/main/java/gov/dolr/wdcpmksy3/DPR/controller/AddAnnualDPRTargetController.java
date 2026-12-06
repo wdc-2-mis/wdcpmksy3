@@ -93,7 +93,8 @@ public class AddAnnualDPRTargetController {
 					Integer planId = dprAnnualTargetList.get(0).getPlanId();
 					WdcpmksyProjectPhysicalPlanTranx tranx = new WdcpmksyProjectPhysicalPlanTranx();
 					tranx = wdcpmksyProjectPhysicalPlanTranxRepo.findFirstByPlan_PlanIdOrderBySentOnDesc(planId);
-					action = tranx.getSentTo().getRegId() == regId ? tranx.getAction() : 'F';
+					if(tranx != null)
+						action = tranx.getSentTo().getRegId() == regId ? tranx.getAction() : 'F';
 				}
 				if(superHead != null) {
 					List<DprHeadCodeAndDescDto> dtolist = addAnnualDPRTargetServ.getDPRHeadList(superHead, project);
