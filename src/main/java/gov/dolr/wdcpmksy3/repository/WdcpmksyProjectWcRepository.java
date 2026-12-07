@@ -23,4 +23,6 @@ public interface WdcpmksyProjectWcRepository
     );
     
     long countByProject_PprId(Integer pprId);
+    
+    
 }

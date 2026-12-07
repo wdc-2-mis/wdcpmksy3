@@ -87,5 +87,10 @@ public interface DprDetailsRepository extends JpaRepository<DprDetails, Integer>
 		
 		@Query("SELECT CASE WHEN COUNT(d) > 0 THEN true ELSE false END FROM DprDetails d WHERE d.ppr.pprId = :pprId AND d.status = 'C'")
 		boolean existsApprovedDprByPprId(@Param("pprId") Integer pprId);
+		
+		
+		long countByPpr_PprId(Integer pprId);
+
+	    long countByPpr_PprIdAndStatus(Integer pprId, Character status);
 
 }

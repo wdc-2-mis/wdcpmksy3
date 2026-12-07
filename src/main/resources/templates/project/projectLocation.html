@@ -52,6 +52,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const selectedVillagesText = document.getElementById("selectedVillagesText");
 
     const projectForm = document.getElementById("projectLocationForm");
+    const entrySection = document.getElementById("projectLocationEntrySection");
+    const dprAlert = document.getElementById("dprIncompleteAlert");
 
     // Thymeleaf URLs
     const blocksUrl = /*[[@{/getProjectBlocks}]]*/ '/getProjectBlocks';
@@ -143,83 +145,153 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function loadSelectedProject(pprId) {
 
-        const requestId = ++projectRequestId;
+    const requestId = ++projectRequestId;
 
-        projectCompleted = false;
+    projectCompleted = false;
 
-        clearBlockDropdowns();
-        clearVillageDropdown();
-        clearLocationTable();
+    clearBlockDropdowns();
+    clearVillageDropdown();
+    clearLocationTable();
 
-        if (!pprId) {
-            return;
-        }
-
-        // Load saved database records.
-        loadProjectLocations(pprId, requestId);
-
-        // Load project blocks
-fetch(blocksUrl + "?pprId=" + encodeURIComponent(pprId))
-
-    .then(response => {
-
-        if (!response.ok) {
-            throw new Error("Unable to load project blocks.");
-        }
-
-        return response.json();
-    })
-
-    .then(data => {
-
-        if (requestId !== projectRequestId ||
-            project.value !== pprId) {
-            return;
-        }
-
-        loadedBlocks = data || [];
-
-        block.innerHTML =
-            '<option value="">-- Select Block --</option>';
-
-        if (loadedBlocks.length === 0) {
-
-            block.innerHTML =
-                '<option value="">No blocks found</option>';
-
-            block.disabled = true;
-            return;
-        }
-
-        loadedBlocks.forEach(item => {
-
-            const option = document.createElement("option");
-
-            option.value = item.bcode;
-            option.textContent = item.blockName;
-
-            block.appendChild(option);
-        });
-
-        block.disabled = projectCompleted;
-
-    })
-
-    .catch(error => {
-
-        console.error("Block loading error:", error);
-
-        if (requestId === projectRequestId) {
-
-            block.innerHTML =
-                '<option value="">Error loading blocks</option>';
-
-            block.disabled = true;
-        }
-
-    });
-        
+    // Hide project-location entry controls until DPR is verified.
+    if (entrySection) {
+        entrySection.style.display = "none";
     }
+
+    // Hide previous messages.
+    const messageDiv = document.getElementById("projectLocationStatusMessage");
+
+    if (messageDiv) {
+        messageDiv.style.display = "none";
+        messageDiv.textContent = "";
+    }
+
+    if (dprAlert) {
+        dprAlert.style.display = "none";
+    }
+
+    if (!pprId) {
+        return;
+    }
+
+    // First check DPR completion and load project blocks.
+    fetch(blocksUrl + "?pprId=" + encodeURIComponent(pprId))
+
+        .then(async response => {
+
+            // DPR is not completed.
+            if (response.status === 409) {
+
+                const result = await response.json();
+
+                return {
+                    dprBlocked: true,
+                    message: result.message
+                };
+            }
+
+            if (!response.ok) {
+                throw new Error("Unable to load project blocks.");
+            }
+
+            return {
+                dprBlocked: false,
+                blocks: await response.json()
+            };
+        })
+
+        .then(result => {
+
+            // Ignore an old response if the user selected another project.
+            if (requestId !== projectRequestId ||
+                project.value !== pprId) {
+                return;
+            }
+
+            // DPR incomplete: do not allow location entry.
+            if (result.dprBlocked) {
+
+                if (entrySection) {
+                    entrySection.style.display = "none";
+                }
+
+                const messageDiv =
+                    document.getElementById("projectLocationStatusMessage");
+
+                if (messageDiv) {
+                    messageDiv.className = "alert alert-warning mt-2";
+                    messageDiv.textContent = result.message ||
+                        "Please complete DPR of this project before entering Project Location details.";
+                    messageDiv.style.display = "block";
+                }
+
+                return;
+            }
+
+            // DPR completed: allow project-location entry.
+            if (entrySection) {
+                entrySection.style.display = "";
+            }
+
+            // Load blocks.
+            loadedBlocks = result.blocks || [];
+
+            block.innerHTML =
+                '<option value="">-- Select Block --</option>';
+
+            if (loadedBlocks.length === 0) {
+
+                block.innerHTML =
+                    '<option value="">No blocks found</option>';
+
+                block.disabled = true;
+
+            } else {
+
+                loadedBlocks.forEach(item => {
+
+                    const option = document.createElement("option");
+
+                    option.value = item.bcode;
+                    option.textContent = item.blockName;
+
+                    block.appendChild(option);
+                });
+
+                block.disabled = projectCompleted;
+            }
+
+            // Load saved locations only after DPR validation succeeds.
+            loadProjectLocations(pprId, requestId);
+
+        })
+
+        .catch(error => {
+
+            console.error("Project loading error:", error);
+
+            if (requestId !== projectRequestId) {
+                return;
+            }
+
+            if (entrySection) {
+                entrySection.style.display = "none";
+            }
+
+            const messageDiv =
+                document.getElementById("projectLocationStatusMessage");
+
+            if (messageDiv) {
+                messageDiv.className = "alert alert-danger mt-2";
+                messageDiv.textContent =
+                    "Unable to verify DPR or load project blocks. Please try again.";
+                messageDiv.style.display = "block";
+            }
+
+            clearBlockDropdowns();
+            clearVillageDropdown();
+        });
+}
 
     
 
@@ -410,9 +482,8 @@ fetch(blocksUrl + "?pprId=" + encodeURIComponent(pprId))
         locationTableBody.innerHTML = "";
 
         // Check whether project location details are completed
-        projectCompleted = data.some(item =>
-            String(item.status).trim() === "C"
-        );
+        projectCompleted = data.length > 0 &&
+    data.every(item => String(item.status).trim() === "C");
 
         // Show completion message for an already completed project
         showProjectLocationStatusMessage(projectCompleted);
@@ -665,12 +736,469 @@ function showProjectLocationStatusMessage(completed) {
     }
 }
 
+// 2. Activate Selected Tab
+
+const activeTab = /*[[${activeTab}]]*/ null;
+
+
+
+if (activeTab === "watershedCommittee") {
+
+    const tabButton = document.getElementById("addWatershedCommittee");
+
+    if (tabButton) {
+        const tab = new bootstrap.Tab(tabButton);
+        tab.show();
+    }
+
+} else if (activeTab === "villageWatershedMapping") {
+
+    const tabButton = document.getElementById(
+        "mappingOfVillageWatershedCommittee"
+    );
+
+    if (tabButton) {
+        const tab = new bootstrap.Tab(tabButton);
+        tab.show();
+    }
+
+} else {
+
+    const tabButton = document.getElementById("addProjectLocation");
+
+    if (tabButton) {
+        const tab = new bootstrap.Tab(tabButton);
+        tab.show();
+    }
+}
+
 });
 
 
 
 
+
 </script>
+
+
+<script th:inline="javascript">
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    // --------------------------------
+    // 1. Select Project
+    // --------------------------------
+
+    const committeeProject =
+        document.getElementById("committeeProject");
+
+    if (committeeProject) {
+
+        committeeProject.addEventListener("change", function () {
+
+            const pprId = this.value;
+
+            if (!pprId) {
+                return;
+            }
+
+            const redirectUrl =
+                "/piaPjtNotLocatiaon?pprId="
+                + encodeURIComponent(pprId)
+                + "&tab=watershedCommittee";
+
+            window.location.assign(redirectUrl);
+
+        });
+    }
+
+
+    // --------------------------------
+    // 2. Watershed Committee Validation
+    // --------------------------------
+
+    const wcForm =
+        document.getElementById("watershedCommitteeForm");
+
+    const wcname =
+        document.getElementById("wcname");
+
+    if (wcForm && wcname) {
+
+        // Validate while typing
+        wcname.addEventListener("input", function () {
+
+            if (this.value.trim() === "") {
+
+                this.classList.add("is-invalid");
+                this.classList.remove("is-valid");
+
+            } else {
+
+                this.classList.remove("is-invalid");
+                this.classList.add("is-valid");
+
+            }
+
+        });
+
+
+        // Validate when Save button is clicked
+        wcForm.addEventListener("submit", function (event) {
+
+            if (wcname.value.trim() === "") {
+
+                event.preventDefault();
+
+                wcname.classList.add("is-invalid");
+                wcname.classList.remove("is-valid");
+
+                wcname.focus();
+
+                return false;
+            }
+
+            wcname.classList.remove("is-invalid");
+            wcname.classList.add("is-valid");
+
+        });
+
+    }
+
+
+const selectAllWc = document.getElementById("selectAllWc");
+
+    const deleteSelectedWc =
+        document.getElementById("deleteSelectedWc");
+
+    const wcCheckboxes =
+        document.querySelectorAll(".wc-checkbox");
+
+    if (!selectAllWc || !deleteSelectedWc) {
+        return;
+    }
+
+    // Select or unselect all checkboxes
+    selectAllWc.addEventListener("change", function () {
+
+        wcCheckboxes.forEach(function (checkbox) {
+            checkbox.checked = selectAllWc.checked;
+        });
+
+        updateWcSelection();
+    });
+
+    // Individual checkbox selection
+    wcCheckboxes.forEach(function (checkbox) {
+
+        checkbox.addEventListener("change", function () {
+
+            updateWcSelection();
+
+        });
+
+    });
+
+    // Update Select All and Delete button
+    function updateWcSelection() {
+
+        const totalCheckboxes = wcCheckboxes.length;
+
+        const selectedCheckboxes =
+            document.querySelectorAll(".wc-checkbox:checked").length;
+
+        selectAllWc.checked =
+            totalCheckboxes > 0 &&
+            selectedCheckboxes === totalCheckboxes;
+
+        selectAllWc.indeterminate =
+            selectedCheckboxes > 0 &&
+            selectedCheckboxes < totalCheckboxes;
+
+        deleteSelectedWc.style.display =
+            selectedCheckboxes > 0 ? "inline-block" : "none";
+    }
+    
+    
+    
+    const deleteForm =
+        document.getElementById("deleteWatershedCommitteeForm");
+
+    const deleteButton =
+        document.getElementById("deleteSelectedWc");
+
+    if (!deleteForm || !deleteButton) {
+        return;
+    }
+
+    deleteButton.addEventListener("click", function (event) {
+
+        event.preventDefault();
+
+        const selectedCheckboxes =
+            document.querySelectorAll(".wc-checkbox:checked");
+
+        // Check selection
+        if (selectedCheckboxes.length === 0) {
+            latestAlert("Please select at least one Watershed Committee.");
+            return;
+        }
+
+        // Confirmation message
+        const message = selectedCheckboxes.length === 1
+            ? "Are you sure you want to delete this Watershed Committee?"
+            : "Are you sure you want to delete the selected "
+                + selectedCheckboxes.length
+                + " Watershed Committees?";
+
+        // Call existing delete confirmation modal
+        deleteAlert(message, function () {
+
+            deleteForm.submit();
+
+        });
+
+    });
+    
+});
+
+</script>
+
+
+
+<script>
+// ----------------------------------
+// Tab 3
+// ----------------------------------
+
+
+
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    // ----------------------------------
+    // 1. Project Selection
+    // ----------------------------------
+
+    const mappingProject =
+        document.getElementById("mappingProject");
+
+    if (mappingProject) {
+        mappingProject.addEventListener("change", function () {
+
+            const pprId = this.value;
+
+            if (!pprId) {
+                return;
+            }
+
+            window.location.assign(
+                "/piaPjtNotLocatiaon?pprId="
+                + encodeURIComponent(pprId)
+                + "&tab=villageWatershedMapping"
+            );
+        });
+    }
+
+    // ----------------------------------
+    // 2. Pagination
+    // ----------------------------------
+
+    const tableBody =
+        document.getElementById("villageWcMappingBody");
+
+    if (!tableBody) {
+        return;
+    }
+
+    const rows = Array.from(
+        tableBody.querySelectorAll("tr")
+    ).filter(row => row.querySelector(".wc-mapping-select"));
+
+    const pageSize = 5;
+    let currentPage = 1;
+
+    const totalRecords = rows.length;
+    const totalPages = Math.ceil(totalRecords / pageSize);
+
+    const prevButton =
+        document.getElementById("mappingPrev");
+
+    const nextButton =
+        document.getElementById("mappingNext");
+
+    const pageInfo =
+        document.getElementById("mappingPageInfo");
+
+    function showMappingPage(page) {
+
+        if (totalPages === 0) {
+            return;
+        }
+
+        currentPage = Math.max(1, Math.min(page, totalPages));
+
+        const start = (currentPage - 1) * pageSize;
+        const end = start + pageSize;
+
+        rows.forEach(function (row, index) {
+
+            row.style.display =
+                index >= start && index < end ? "" : "none";
+
+            if (index >= start && index < end) {
+                row.querySelector(".serial-number").textContent =
+                    index + 1;
+            }
+        });
+
+        if (pageInfo) {
+            pageInfo.textContent =
+                "Showing " + (start + 1)
+                + " to " + Math.min(end, totalRecords)
+                + " of " + totalRecords + " records";
+        }
+
+        if (prevButton) {
+            prevButton.disabled = currentPage === 1;
+        }
+
+        if (nextButton) {
+            nextButton.disabled = currentPage === totalPages;
+        }
+    }
+
+    if (prevButton) {
+        prevButton.addEventListener("click", function () {
+
+            if (currentPage > 1) {
+                showMappingPage(currentPage - 1);
+            }
+        });
+    }
+
+    if (nextButton) {
+        nextButton.addEventListener("click", function () {
+
+            if (currentPage < totalPages) {
+                showMappingPage(currentPage + 1);
+            }
+        });
+    }
+
+    showMappingPage(1);
+
+    // ----------------------------------
+    // 3. Validate All Village Mappings
+    // ----------------------------------
+
+    const mappingForm =
+        document.getElementById("villageWcMappingForm");
+
+    if (mappingForm) {
+
+        mappingForm.addEventListener("submit", function (event) {
+
+            const selects = Array.from(
+                mappingForm.querySelectorAll(".wc-mapping-select")
+            );
+
+            let firstInvalidSelect = null;
+
+            // Check every dropdown on every page.
+            selects.forEach(function (select) {
+
+                if (!select.value) {
+
+                    select.classList.add("is-invalid");
+
+                    if (!firstInvalidSelect) {
+                        firstInvalidSelect = select;
+                    }
+
+                } else {
+
+                    select.classList.remove("is-invalid");
+                }
+            });
+
+            // If any dropdown is empty.
+            if (firstInvalidSelect) {
+
+                event.preventDefault();
+
+                const invalidRow =
+                    firstInvalidSelect.closest("tr");
+
+                const rowIndex = rows.indexOf(invalidRow);
+
+                const requiredPage =
+                    Math.floor(rowIndex / pageSize) + 1;
+
+                // Navigate to the page containing the empty dropdown.
+                showMappingPage(requiredPage);
+
+                // Focus and scroll to the empty dropdown.
+                setTimeout(function () {
+
+                    firstInvalidSelect.scrollIntoView({
+                        behavior: "smooth",
+                        block: "center"
+                    });
+
+                    firstInvalidSelect.focus();
+
+                }, 100);
+
+                return false;
+            }
+        });
+
+        // ----------------------------------
+        // 4. Remove Validation After Selection
+        // ----------------------------------
+
+        mappingForm.querySelectorAll(".wc-mapping-select")
+            .forEach(function (select) {
+
+                select.addEventListener("change", function () {
+
+                    if (this.value) {
+                        this.classList.remove("is-invalid");
+                    }
+                });
+            });
+    }
+    
+    window.confirmVillageMappingComplete = function () {
+
+    const mappingForm =
+        document.getElementById("villageWcMappingForm");
+
+    if (!mappingForm) {
+        console.error("Village mapping form not found.");
+        return;
+    }
+
+    window.completeAlert(
+        "Are you sure you want to complete Village and Watershed Committee Mapping? Once completed, you cannot make any further changes.",
+        function () {
+
+            mappingForm.action =
+                "/completeVillageWatershedMapping";
+
+            mappingForm.method = "post";
+
+            mappingForm.submit();
+        }
+    );
+};
+
+});
+
+
+</script>
+
 </head>
 
 
@@ -749,18 +1277,21 @@ function showProjectLocationStatusMessage(completed) {
                     </button>
                 </div>
 
-                <!-- Error Message -->
-                <div th:if="${error}"
-                     class="alert alert-danger alert-dismissible fade show"
-                     role="alert">
+            <!-- DPR Incomplete Alert -->
+<div id="dprIncompleteAlert"
+     th:if="${selectedPprId != null and !dprCompleted}"
+     class="alert alert-warning alert-dismissible fade show mt-3"
+     role="alert">
 
-                    <span th:text="${error}"></span>
+    <i class="fas fa-exclamation-triangle me-2"></i>
 
-                    <button type="button"
-                            class="btn-close"
-                            data-bs-dismiss="alert">
-                    </button>
-                </div>
+    <strong>Action Required:</strong>
+
+    <span th:text="${dprError != null ? dprError :
+        'Please complete DPR of this project before entering Project Location details.'}">
+    </span>
+
+</div>
 
 
                 <form id="projectLocationForm" th:action="@{/saveProjectLocationDraft}" method="post" novalidate>
@@ -806,7 +1337,7 @@ function showProjectLocationStatusMessage(completed) {
 
                     </div>
 
-
+<div id="projectLocationEntrySection">
                     <!-- Location Selection -->
 
                     <h6 class="section-heading">
@@ -952,7 +1483,7 @@ function showProjectLocationStatusMessage(completed) {
                         </button>
 
                     </div>
-
+</div>
                 </form>
 
             </div>
@@ -976,6 +1507,92 @@ function showProjectLocationStatusMessage(completed) {
             <div class="card-header bg-primary text-white">
                 <h5 class="mb-0">Add / View Watershed Committee</h5>
             </div>
+            
+            
+            <div th:if="${watercommsuccess}"
+     class="alert alert-success alert-dismissible fade show m-3"
+     role="alert">
+
+    <i class="fas fa-check-circle me-2"></i>
+    <span th:text="${watercommsuccess}"></span>
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
+    </button>
+</div>
+
+<div th:if="${watershedCommitteeCompletedMessage}"
+     class="alert alert-warning alert-dismissible fade show"
+     role="alert">
+
+    <i class="fas fa-exclamation-triangle me-2"></i>
+
+    <strong th:text="${watershedCommitteeCompletedMessage}"></strong>
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
+    </button>
+
+</div>
+
+<div th:if="${projectLocationError}"
+     class="alert alert-warning alert-dismissible fade show"
+     role="alert">
+
+    <i class="fas fa-exclamation-triangle me-2"></i>
+
+    <strong>Action Required:</strong>
+
+    <span th:text="${projectLocationError}"></span>
+
+    <a th:href="@{/piaPjtNotLocatiaon(
+            pprId=${selectedPprId},
+            tab='addLocation'
+        )}"
+       class="btn btn-sm btn-primary ms-3">
+
+        Go to Add Project Location
+
+    </a>
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
+    </button>
+
+</div>
+
+<div th:if="${error}"
+     class="alert alert-warning alert-dismissible fade show"
+     role="alert">
+
+    <i class="fas fa-exclamation-triangle me-2"></i>
+
+    <strong>Action Required:</strong>
+    <span th:text="${error}"></span>
+
+    <a th:href="@{/piaPjtNotLocatiaon(
+            pprId=${selectedPprId},
+            tab='addLocation'
+        )}"
+       class="btn btn-sm btn-primary ms-3">
+
+        Go to Add Project Location
+    </a>
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
+    </button>
+</div>
+
+
 
             <div class="card-body">
 
@@ -992,7 +1609,313 @@ function showProjectLocationStatusMessage(completed) {
                         </label>
 
                         <select id="committeeProject"
-                                name="committeePprId"
+        name="committeePprId"
+        class="form-select"
+        required>
+
+    <option value="">-- Select Project --</option>
+
+    <option th:each="p : ${projectList}"
+            th:value="${p.pprId}"
+            th:text="${p.projectName}"
+            th:selected="${selectedPprId != null and selectedPprId == p.pprId}">
+    </option>
+
+</select>
+
+<div class="invalid-feedback">
+    Please select a project.
+</div>
+
+                        
+
+                    </div>
+                </div>
+
+<div id="watershedCommitteeEntrySection"
+     th:if="${projectLocationCompleted}">
+                <hr>
+
+                <!-- Watershed Committee Form -->
+                <form id="watershedCommitteeForm"
+      th:action="@{/piaListWSComittee}"
+      method="post" novalidate>
+
+    <input type="hidden"
+           name="pprId"
+           id="committeePprId"
+           th:value="${selectedPprId}">
+
+    <input type="hidden"
+           name="wcId"
+           id="wcId">
+
+    <h6 class="section-heading">
+        Watershed Committee Details
+    </h6>
+
+    <div class="row align-items-end mb-4">
+
+        <div class="col-md-5">
+
+    <label for="wcname" class="form-label fw-bold">
+        Enter Watershed Committee
+        <span class="required">*</span>
+    </label>
+
+    <input type="text"
+           class="form-control"
+           id="wcname"
+           name="wcname"
+           maxlength="70"
+           placeholder="Enter Watershed Committee Name"
+           th:disabled="${mappingCompleted}">
+
+    <div class="invalid-feedback">
+        Please enter Watershed Committee name.
+    </div>
+
+</div>
+
+        <div class="col-md-2">
+
+            <button type="submit"
+                    class="btn btn-success"
+                    id="saveCommittee"
+                    th:disabled="${mappingCompleted}">
+
+                <i class="fas fa-save me-1"></i>
+                Save
+
+            </button>
+
+        </div>
+
+    </div>
+
+</form>
+</div>
+                <hr>
+
+                <!-- Committee List -->
+                <h6 class="mb-3">
+                    List of Watershed Committees Added
+                </h6>
+
+                <div class="table-responsive">
+                
+                <form th:action="@{/deleteWatershedCommittee}"
+      method="post"
+      id="deleteWatershedCommitteeForm">
+
+    <input type="hidden"
+           name="pprId"
+           th:value="${selectedPprId}">
+
+                    <table class="table table-bordered table-striped"
+                           id="wcCommittee">
+
+                        <thead class="table-light">
+                            <tr>
+                            <th width="10%"
+                    th:if="${selectedPprId != null}"
+                    class="text-center">
+
+                    <input type="checkbox"
+                           class="form-check-input"
+                           id="selectAllWc"
+                           title="Select All">
+                </th>
+                                <th width="10%">S.No.</th>
+                                <th>Watershed Committee Name</th>
+                                
+                            </tr>
+                        </thead>
+
+                        <tbody id="wcCommitteeTableBody">
+
+            <!-- When records are available -->
+            <tr th:each="wc, status : ${watershedCommitteeList}">
+            <td class="text-center">
+                    <input type="checkbox"
+                           class="form-check-input wc-checkbox"
+                           name="wcIds"
+                           th:value="${wc.wcId}" th:disabled="${mappingCompleted}">
+                </td>
+
+                <td th:text="${status.count}"></td>
+
+                <td th:text="${wc.wcname}"></td>
+
+                
+
+            </tr>
+
+            <!-- When no records are available -->
+            <tr th:if="${#lists.isEmpty(watershedCommitteeList)}">
+
+                <td colspan="3"
+                    th:if="${selectedPprId != null}"
+                    class="text-center text-muted">
+                    No Watershed Committee added.
+                </td>
+
+                <td colspan="2"
+                    th:if="${selectedPprId == null}"
+                    class="text-center text-muted">
+                    No Watershed Committee added.
+                </td>
+
+            </tr>
+
+        </tbody>
+
+
+                    </table>
+
+               <div class="text-center mt-3"
+         th:if="${not #lists.isEmpty(watershedCommitteeList)}">
+
+        <button type="submit"
+                class="btn btn-danger"
+                id="deleteSelectedWc"
+                style="display:none;" th:disabled="${mappingCompleted}">
+
+            <i class="fas fa-trash-alt me-1"></i>
+            Delete
+
+        </button>
+
+    </div>
+
+</form>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+  
+
+</div>
+
+<div class="tab-pane fade" id="villageWatershedMapping">
+
+    <br>
+
+    <div class="container-fluid">
+
+        <div class="card shadow-sm">
+
+            <!-- Card Header -->
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-3">
+                    Mapping of Village and Watershed Committee
+                </h5>
+            </div>
+
+            <div class="card-body">
+            <div th:if="${villageMappingSuccess}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${villageMappingSuccess}"></span>
+     <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+     </div>
+     
+
+<div th:if="${error}" class="alert alert-danger"
+     th:text="${error}"></div>
+
+                <!-- Project Location Incomplete Alert -->
+                <div th:if="${mappingError}"
+                     class="alert alert-warning alert-dismissible fade show"
+                     role="alert">
+
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+
+                    <strong>Action Required:</strong>
+
+                    <span th:text="${mappingError}"></span>
+
+                    <a th:href="@{/piaPjtNotLocatiaon(
+                            pprId=${selectedPprId},
+                            tab='addLocation'
+                        )}"
+                       class="btn btn-sm btn-primary ms-3">
+
+                        Go to Add Project Location
+
+                    </a>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+
+                </div>
+                
+                <!-- <div th:if="${mappingCompletedMessage}"
+     class="alert alert-info alert-dismissible fade show"
+     role="alert">
+
+    <strong th:text="${mappingCompletedMessage}"></strong>
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
+    </button>
+</div> -->
+
+
+                <!-- Watershed Committee Missing Alert -->
+                <div th:if="${mappingWcError}"
+                     class="alert alert-warning alert-dismissible fade show"
+                     role="alert">
+
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+
+                    <strong>Action Required:</strong>
+
+                    <span th:text="${mappingWcError}"></span>
+
+                    <a th:href="@{/piaPjtNotLocatiaon(
+                            pprId=${selectedPprId},
+                            tab='watershedCommittee'
+                        )}"
+                       class="btn btn-sm btn-primary ms-3">
+
+                        Go to Add Watershed Committee
+
+                    </a>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                    </button>
+
+                </div>
+
+
+                <!-- Project Details -->
+                <h6 class="section-heading">Project Details</h6>
+
+                <div class="row mb-4">
+
+                    <div class="col-md-6">
+
+                        <label for="mappingProject"
+                               class="form-label fw-bold">
+
+                            Select Project
+                            <span class="required">*</span>
+
+                        </label>
+
+                        <select id="mappingProject"
+                                name="mappingPprId"
                                 class="form-select"
                                 required>
 
@@ -1010,128 +1933,170 @@ function showProjectLocationStatusMessage(completed) {
                             Please select a project.
                         </div>
 
-                        <div id="committeeProjectStatusMessage"
-                             class="mt-2"
-                             style="display:none;">
-                        </div>
-
-                    </div>
-                </div>
-
-                <hr>
-
-                <!-- Watershed Committee Form -->
-                <form id="watershedCommitteeForm"
-                      th:action="@{/piaListWSComittee}"
-                      method="post">
-
-                    <input type="hidden"
-                           name="pprId"
-                           id="committeePprId">
-
-                    <input type="hidden"
-                           name="wcId"
-                           id="wcId">
-
-                    <h6 class="section-heading">
-                        Watershed Committee Details
-                    </h6>
-
-                    <div class="row align-items-end mb-4">
-
-                        <div class="col-md-5">
-
-                            <label for="wscname"
-                                   class="form-label fw-bold">
-
-                                Enter Watershed Committee
-                                <span class="required">*</span>
-
-                            </label>
-
-                            <input type="text"
-                                   name="wcname"
-                                   id="wscname"
-                                   class="form-control"
-                                   maxlength="150"
-                                   placeholder="Enter Watershed Committee Name"
-                                   required>
-
-                            <div class="invalid-feedback">
-                                Please enter Watershed Committee name.
-                            </div>
-
-                        </div>
-
-                        <div class="col-md-2">
-
-                            <button type="submit"
-                                    name="savewc"
-                                    id="savewc"
-                                    class="btn btn-primary">
-
-                                <i class="fa fa-save"></i> Save
-
-                            </button>
-
-                        </div>
-
                     </div>
 
-                </form>
-
-                <hr>
-
-                <!-- Committee List -->
-                <h6 class="mb-3">
-                    List of Watershed Committees Added
-                </h6>
-
-                <div class="table-responsive">
-
-                    <table class="table table-bordered table-striped"
-                           id="wcCommittee">
-
-                        <thead class="table-light">
-                            <tr>
-                                <th width="10%">S.No.</th>
-                                <th>Watershed Committee Name</th>
-                                <th width="15%">Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="wcCommitteeTableBody">
-
-                            <tr>
-                                <td colspan="3"
-                                    class="text-center text-muted">
-                                    No Watershed Committee added.
-                                </td>
-                            </tr>
-
-                        </tbody>
-
-                    </table>
-
                 </div>
+
+
+                <!-- Village and Watershed Committee Mapping Table -->
+                
+<!-- Village and Watershed Committee Mapping -->
+<div th:if="${mappingReady}">
+
+    <h6 class="section-heading">
+        Village and Watershed Committee Details
+    </h6>
+
+    <form th:action="@{/saveVillageWatershedMappingDraft}"
+          method="post"
+          id="villageWcMappingForm" novalidate>
+
+        <input type="hidden"
+               name="pprId"
+               th:value="${selectedPprId}">
+
+        <div class="table-responsive mt-5">
+
+            <table class="table table-bordered table-striped table-hover"
+                   id="villageWcMappingTable">
+
+                <thead>
+                    <tr>
+                        <th class="table-primary" width="10%">S.No.</th>
+                        <th class="table-primary" width="25%">Block</th>
+                        <th class="table-primary" width="30%">Village</th>
+                        <th class="table-primary" width="35%">Watershed Committee</th>
+                    </tr>
+                </thead>
+
+                <tbody id="villageWcMappingBody">
+
+                    <tr th:each="location, status : ${mappingLocationList}">
+
+                        <td class="serial-number"
+                            th:text="${status.count}">
+                        </td>
+
+                        <td th:text="${location.village.gramPanchayat.block.blockName}">
+                        </td>
+
+                        <td th:text="${location.village.villageName}">
+                        </td>
+
+                        <td>
+
+                            <!-- Location ID submitted for every row -->
+                            <input type="hidden"
+                                   name="locationIds"
+                                   th:value="${location.locationId}">
+
+                            <select name="wcIds"
+        class="form-select wc-mapping-select"
+        th:disabled="${mappingCompleted}">
+
+    <option value="">-- Select Watershed Committee --</option>
+
+    <option th:each="wc : ${mappingCommitteeList}"
+            th:value="${wc.wcId}"
+            th:text="${wc.wcname}"
+            th:selected="${selectedWcByLocation[location.locationId] != null
+                and selectedWcByLocation[location.locationId] == wc.wcId}">
+    </option>
+
+</select>
+
+<div class="invalid-feedback">
+    Please select this field Watershed Committee.
+</div>
+
+                        </td>
+
+                    </tr>
+
+                    <tr th:if="${#lists.isEmpty(mappingLocationList)}">
+                        <td colspan="4" class="text-center text-muted">
+                            No Village records found.
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- Pagination -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+
+            <div id="mappingPageInfo" class="text-muted small"></div>
+
+            <div class="btn-group">
+
+                <button type="button"
+                        class="btn btn-outline-primary btn-sm"
+                        id="mappingPrev">
+                    <i class="fas fa-chevron-left"></i>
+                    Previous
+                </button>
+
+                <button type="button"
+                        class="btn btn-outline-primary btn-sm"
+                        id="mappingNext">
+                    Next
+                    <i class="fas fa-chevron-right"></i>
+                </button>
 
             </div>
+
+        </div>
+
+        <!-- Save Draft and Complete Buttons -->
+        <div th:if="${!mappingCompleted}"
+             class="text-center mt-4">
+
+            <button type="submit"
+                    class="btn btn-primary"
+                    id="saveMappingDraft"
+                    th:text="${mappingDraftSaved ? 'Update Draft' : 'Save Draft'}">
+                Save Draft
+            </button>
+
+           <button th:if="${mappingDraftSaved}"
+        type="button"
+        class="btn btn-success ms-2"
+        id="completeMapping"
+        onclick="confirmVillageMappingComplete()">
+    Complete
+</button>
+
+        </div>
+
+        <!-- Completed Message -->
+        <div th:if="${mappingCompleted}"
+             class="alert alert-success text-center mt-4">
+
+            <i class="fas fa-check-circle me-2"></i>
+            Village and Watershed Committee mapping already Completed.
+
+        </div>
+
+    </form>
+
+</div>
+                
+
+            </div>
+
         </div>
 
     </div>
 
 </div>
 
-</div>
-</div>
 
-
-
-<div class="tab-pane fade"
-         id="villageWatershedMapping">
-         
-         
-</div>                  
+       </div>
+       </div>
+              
 
 </body>
 </html>
