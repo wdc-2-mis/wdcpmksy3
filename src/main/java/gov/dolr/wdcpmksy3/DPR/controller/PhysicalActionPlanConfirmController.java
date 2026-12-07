@@ -87,22 +87,29 @@ public class PhysicalActionPlanConfirmController {
 					Integer sentto = physicalActionPlanService.getSentToByRegId(sentfrom, action, planid, usertype);
 					if (sentto > 0 && sentfrom > 0)
 						value = physicalActionPlanService.forwardByWCDC(sentto, sentfrom, planid, action, remark, usertype);
-					if (value.equals("success") && usertype.equals("SL")) {
+					if (value.equals("success") && action.toString().equals("F") && usertype.equals("SL")) {
 						res = "state";
-						redirectAttributes.addFlashAttribute( "success1", "Approve saved successfully.");
+						redirectAttributes.addFlashAttribute( "success", "Plan Approve successfully.");
 					}
-					if (value.equals("success") && usertype.equals("DI")) {
+					if (value.equals("success") && action.toString().equals("R") && usertype.equals("SL")) {
+						res = "state";
+						redirectAttributes.addFlashAttribute( "success", "Back Forward to District successfully.");
+					}
+					if (value.equals("success") && action.toString().equals("R") && usertype.equals("DI")) {
 						res = "district";
-						redirectAttributes.addFlashAttribute( "success1", "Forward to SLNA saved successfully.");
+						redirectAttributes.addFlashAttribute( "success", "Back Forward to PIA successfully.");
 					}
-						
+					if (value.equals("success") && action.toString().equals("F") && usertype.equals("DI")) {
+						res = "district";
+						redirectAttributes.addFlashAttribute( "success", "Forward to SLNA successfully.");
+					}
 					else
-						redirectAttributes.addFlashAttribute("error1", "Unable to Forward/Approve.");
+						redirectAttributes.addFlashAttribute("error1", "Unable to Forward/Approve Plan.");
 				}
 				catch (Exception e) {
 	
 						e.printStackTrace();
-				        redirectAttributes.addFlashAttribute("error1", "Unable to DPR NRM Target.");
+				        redirectAttributes.addFlashAttribute("error1", "Unable to Forward/Approve Plan.");
 				}
 				return "redirect:/wcdcslnaPhyActPlan";	
 	    }
