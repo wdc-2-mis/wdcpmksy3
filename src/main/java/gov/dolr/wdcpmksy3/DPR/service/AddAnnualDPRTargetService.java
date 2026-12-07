@@ -397,6 +397,12 @@ public class AddAnnualDPRTargetService {
 	 */
 	public void completeDprAnnualTargetData(Integer id, Integer dcode, Integer regId, String remarks) {
 		WdcpmksyUserMap userMap = wdcpmksyUserMapRepo.getWdcpmksyUserMapByState_approvalReqAndDistrict_dcodeAndUser_statusAndUser_userType('Y', dcode, "Active", "DI");
+		Integer sentto = null;
+		WdcpmksyUserReg sentTo = new WdcpmksyUserReg();
+		if(userMap == null) {
+			sentto = userRegRepo.getSentToByRegIdDIF(regId);
+			sentTo= userRegRepo.getById(sentto.longValue());
+		}
 		WdcpmksyProjectPhysicalPlan plan = wdcpmksyProjectPhysicalPlanRepo.findById(id).orElseThrow(() -> new RuntimeException("Record not found"));
 		WdcpmksyProjectPhysicalPlanTranx tranx = new WdcpmksyProjectPhysicalPlanTranx();
 		WdcpmksyUserReg reg= userRegRepo.getById(regId.longValue());
@@ -405,7 +411,7 @@ public class AddAnnualDPRTargetService {
 		tranx.setAction('F');
 		tranx.setPlan(plan);
 		tranx.setRemarks(remarks);
-		tranx.setSentTo(userMap.getUser());
+		tranx.setSentTo(userMap == null ? sentTo :userMap.getUser());
 		tranx.setSentFrom(reg);
 		tranx.setSentOn(time);
 		

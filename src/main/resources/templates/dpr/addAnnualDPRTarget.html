@@ -324,11 +324,8 @@
 		        return;
 		    }
 		    const planId = document.getElementById("planId").value;
-		    completeAlert("Are you sure you want to forward all records?", function () {
-		            const url = /*[[@{/completeDprAnnualTargetData}]]*/ "/completeDprAnnualTargetData";
-		            window.location.href = url + "?id=" + encodeURIComponent(planId) + "&remarks=" + encodeURIComponent(remarks);
-		        }
-		    );
+			const url = /*[[@{/completeDprAnnualTargetData}]]*/ "/completeDprAnnualTargetData";
+			window.location.href = url + "?id=" + encodeURIComponent(planId) + "&remarks=" + encodeURIComponent(remarks);
 		});
 
 		// Hide validation message while typing

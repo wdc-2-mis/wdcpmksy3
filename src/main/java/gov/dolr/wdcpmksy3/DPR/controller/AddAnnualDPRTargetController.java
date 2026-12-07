@@ -33,7 +33,9 @@ import gov.dolr.wdcpmksy3.DPR.service.AddAnnualDPRTargetService;
 import gov.dolr.wdcpmksy3.PPR.entity.MPpr;
 import gov.dolr.wdcpmksy3.PPR.service.FinYearService;
 import gov.dolr.wdcpmksy3.common.CommonFunctions;
+import gov.dolr.wdcpmksy3.entity.WdcpmksyProjectVillageWc;
 import gov.dolr.wdcpmksy3.entity.WdcpmksyUserProjectMap;
+import gov.dolr.wdcpmksy3.repository.WdcpmksyProjectVillageWcRepository;
 import gov.dolr.wdcpmksy3.repository.WdcpmksyUserProjectMapRepository;
 import gov.dolr.wdcpmksy3.service.IPService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -63,6 +65,9 @@ public class AddAnnualDPRTargetController {
 	@Autowired
 	private WdcpmksyProjectPhysicalPlanTranxRepository wdcpmksyProjectPhysicalPlanTranxRepo;
 	
+	@Autowired
+	private WdcpmksyProjectVillageWcRepository wdcpmksyProjectVillgeWcRepo;
+	
 	@GetMapping("/addDPRAnnualTarget")
     public String getDPRAnnualTarget(@RequestParam(required = false) String superHead, HttpSession session, 
     		Model model, @RequestParam(required = false) Integer project, @RequestParam(required = false) Integer fyear, @RequestParam(required = false) String head) {
@@ -82,19 +87,26 @@ public class AddAnnualDPRTargetController {
 		if(project != null) {
 			model.addAttribute("pprId", project);
 			model.addAttribute("finYearList", finService.getFinYearCdAndDesc());
-			if(fyear != null) {
+			List<WdcpmksyProjectVillageWc> projectVillageWcList = wdcpmksyProjectVillgeWcRepo.findByLocation_Project_PprIdOrderByProjWcIdAsc(project);
+			boolean projLocationCheck = projectVillageWcList != null && projectVillageWcList.stream().anyMatch(projVill -> "D".equals(projVill.getStatus()));
+			if(projectVillageWcList ==null || projectVillageWcList.isEmpty() ||projLocationCheck) {
+				model.addAttribute("error", "Project Location is not completed. First complete the Project Location.");
+				model.addAttribute("comCheck", projLocationCheck);
+			}
+			else if(fyear != null) {
 				model.addAttribute("selectedFinYrCd", fyear);
 				dprAnnualTargetList = addAnnualDPRTargetServ.getProjPhyPlanDtlListByProjAndFyear(project, fyear);
 				comCheck = dprAnnualTargetList != null && dprAnnualTargetList.stream().anyMatch(dtl -> dtl.getStatus() != null && dtl.getStatus() == 'C');
 				model.addAttribute("comCheck", comCheck);
 				if(comCheck)
 					model.addAttribute("error", "Your Physical Annual Action Plan is already Approved/Forwarded for the Selected Project and Financial Year.");
-				else if(dprAnnualTargetList != null){
+				else if(!dprAnnualTargetList.isEmpty()){
 					Integer planId = dprAnnualTargetList.get(0).getPlanId();
 					WdcpmksyProjectPhysicalPlanTranx tranx = new WdcpmksyProjectPhysicalPlanTranx();
 					tranx = wdcpmksyProjectPhysicalPlanTranxRepo.findFirstByPlan_PlanIdOrderBySentOnDesc(planId);
 					if(tranx != null)
 						action = tranx.getSentTo().getRegId() == regId ? tranx.getAction() : 'F';
+					model.addAttribute("comCheck", action == 'F');
 				}
 				if(superHead != null) {
 					List<DprHeadCodeAndDescDto> dtolist = addAnnualDPRTargetServ.getDPRHeadList(superHead, project);
@@ -110,10 +122,10 @@ public class AddAnnualDPRTargetController {
 				superHeadMap.put("NRM", "NRM");
 				superHeadMap.put("Other", "Other");
 				model.addAttribute("superHeadMap",superHeadMap);
+				status = comCheck ? 'C' : action != null ? action : 'D';
 			}
 		}
-		status = comCheck ? 'C' : action != null ? action : 'D';
-		model.addAttribute("status", status);
+		model.addAttribute("status", String.valueOf(status));
 		model.addAttribute("pprList", projectList);
 		model.addAttribute("dprAnnualTargetList", dprAnnualTargetList);
 		model.addAttribute("statusCheck", dprAnnualTargetList != null && dprAnnualTargetList.stream().anyMatch(dtl -> dtl.getStatus() != null && dtl.getStatus() == 'D') && status == 'R');
@@ -155,10 +167,10 @@ public class AddAnnualDPRTargetController {
 	            return "redirect:/addDPRAnnualTarget";
 	        }
 	        addAnnualDPRTargetServ.saveDPRAnnualTarget(superHead, project, fyear, activity, target, userid, CommonFunctions.getClientIpAddr(request), head);
-	        redirectAttributes.addFlashAttribute("success", "DPR Annual Target saved successfully.");
+	        redirectAttributes.addFlashAttribute("success", "Physical Action Plan saved successfully.");
 	    } catch (Exception e) {
 	        e.printStackTrace();
-	        redirectAttributes.addFlashAttribute("error", "Unable to save DPR Annual Target: " + e.getMessage());
+	        redirectAttributes.addFlashAttribute("error", "Unable to save Physical Action Plan: " + e.getMessage());
 	    }
 	    return "redirect:/addDPRAnnualTarget";
 	}
@@ -217,11 +229,11 @@ public class AddAnnualDPRTargetController {
 	    try {
 	        if (id != null) {
 	        	addAnnualDPRTargetServ.completeDprAnnualTargetData(id, dcode, regId, remarks);
-	        	redirectAttributes.addFlashAttribute("success", "Record completed successfully.");
+	        	redirectAttributes.addFlashAttribute("success", "Record Forwarded successfully.");
 	        }else 
 	            redirectAttributes.addFlashAttribute("error", "No record selected.");
 	    } catch (Exception e) {
-	        redirectAttributes.addFlashAttribute("error", "Failed to complete records.");
+	        redirectAttributes.addFlashAttribute("error", "Failed to Forward records.");
 	    }
 
 	    return "redirect:/addDPRAnnualTarget";
