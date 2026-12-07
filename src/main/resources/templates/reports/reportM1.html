@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	  layout:decorate="~{layout/report-layout}">
+
+<head>
+	<meta charset="UTF-8">
+	<title>Report M1</title>
+
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			// Reload districts when the state changes; reset so an invalid state/district pair can't be submitted.
+			document.getElementById("stateCode").addEventListener("change", function () {
+				const dd = document.getElementById("districtCode");
+				dd.innerHTML = '<option value="">---All District---</option>';
+				fetch('/reports/m1/districts' + (this.value ? '?stateCode=' + encodeURIComponent(this.value) : ''))
+					.then(r => r.json())
+					.then(list => list.forEach(d => {
+						const o = document.createElement("option");
+						o.value = d.code;
+						o.textContent = d.name;
+						dd.appendChild(o);
+					}))
+					.catch(e => console.error("Error:", e));
+			});
+		});
+	</script>
+</head>
+
+<div layout:fragment="content">
+
+	<div class="rp-title">Report M1- State wise Project Location Status </div>
+
+	<form id="rpForm" th:action="@{/reports/m1}" method="get" class="rp-filter">
+		<div class="row g-3 align-items-center">
+
+			<div class="col-auto"><label class="col-form-label">Select State</label></div>
+			<div class="col-auto">
+				<select name="stateCode" id="stateCode" class="form-select">
+					<option value="">---All State---</option>
+					<option th:each="s : ${states}" th:value="${s.code}" th:text="${s.name}"
+						th:selected="${stateCode != null and stateCode == s.code}"></option>
+				</select>
+			</div>
+
+			<div class="col-auto"><label class="col-form-label">Select District</label></div>
+			<div class="col-auto">
+				<select name="districtCode" id="districtCode" class="form-select">
+					<option value="">---All District---</option>
+					<option th:each="d : ${districts}" th:value="${d.code}" th:text="${d.name}"
+						th:selected="${districtCode != null and districtCode == d.code}"></option>
+				</select>
+			</div>
+
+			<div class="col-auto"><label class="col-form-label">Select Financial Year</label></div>
+			<div class="col-auto">
+				<select name="finYrCd" id="finYrCd" class="form-select">
+					<option value="">---All Financial Year---</option>
+					<option th:each="f : ${finYears}" th:value="${f.code}" th:text="${f.name}"
+						th:selected="${finYrCd != null and finYrCd == f.code}"></option>
+				</select>
+			</div>
+
+			<div class="col-auto"><button type="submit" class="rp-go">Go</button></div>
+		</div>
+		<div class="rp-filter-bar"></div>
+	</form>
+
+	<div class="rp-actions">
+		<a class="rp-btn" th:href="@{/reports/m1/excel(stateCode=${stateCode},districtCode=${districtCode},finYrCd=${finYrCd})}">Excel</a>
+		<a class="rp-btn" th:href="@{/reports/m1/pdf(stateCode=${stateCode},districtCode=${districtCode},finYrCd=${finYrCd})}">PDF</a>
+	</div>
+	<div class="rp-asof">Report as on: <span th:text="${reportOn}"></span></div>
+
+	<!-- ============ LEVEL 1 : STATE WISE  (viewMode = 'STATE') ============ -->
+	<div class="rp-scroll" th:if="${viewMode == 'STATE'}">
+		<table class="rp-table">
+			<thead>
+				<tr>
+					<th colspan="6" class="rp-note rp-fy-note">Financial Year : <span th:text="${finYearName ?: 'All Financial Year'}"></span></th>
+					<th colspan="5" class="rp-note">All amounts(in Rs lakhs), All Area in Ha.</th>
+				</tr>
+				<tr>
+					<th rowspan="2">S.No.</th>
+					<th rowspan="2">State Name</th>
+					<th rowspan="2">Total no. of Districts</th>
+					<th rowspan="2">No. of District Covered in Project</th>
+					<th rowspan="2">Total Projects Sanctioned</th>
+					<th rowspan="2">No. of Project PIA Assigned</th>
+					<th colspan="4">Project Location</th>
+					<th rowspan="2">Annual Action Plan Submitted</th>
+				</tr>
+				<tr>
+					<th>No. of Project with Location Details</th>
+					<th>No. of Village Covered in Project</th>
+					<th>Total no. of Watershed Committee</th>
+					<th>No. of Villages Mapped with Watershed Committee</th>
+				</tr>
+				<tr><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th></tr>
+			</thead>
+			<tbody>
+				<tr th:each="r, st : ${summaryRows}">
+					<td class="c" th:text="${st.count}"></td>
+					<!-- click state -> district list -->
+					<td><a class="rp-link" th:href="@{/reports/m1(stateCode=${r.stateCode},finYrCd=${finYrCd})}" th:text="${r.stateName}"></a></td>
+					<td class="n" th:text="${r.totalDistricts}"></td>
+					<td class="n" th:text="${r.districtsCovered}"></td>
+					<td class="n" th:text="${r.projectsSanctioned}"></td>
+					<td class="n" th:text="${r.piaAssigned}"></td>
+					<td class="n" th:text="${r.projectsWithLocation}"></td>
+					<td class="n" th:text="${r.villagesCovered}"></td>
+					<td class="n" th:text="${r.watershedCommittees}"></td>
+					<td class="n" th:text="${r.villagesMapped}"></td>
+					<td class="n" th:text="${r.aapSubmitted}"></td>
+				</tr>
+				<tr th:if="${#lists.isEmpty(summaryRows)}">
+					<td colspan="11" class="c text-danger">No records found.</td>
+				</tr>
+				<tr class="rp-total" th:unless="${#lists.isEmpty(summaryRows)}">
+					<td colspan="2" class="n">Grand Total</td>
+					<td class="n" th:text="${totDistricts}"></td>
+					<td class="n" th:text="${totDistrictsCovered}"></td>
+					<td class="n" th:text="${totProjects}"></td>
+					<td class="n" th:text="${totPia}"></td>
+					<td class="n" th:text="${totWithLocation}"></td>
+					<td class="n" th:text="${totVillages}"></td>
+					<td class="n" th:text="${totWatershed}"></td>
+					<td class="n" th:text="${totMapped}"></td>
+					<td class="n" th:text="${totAap}"></td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+
+	<!-- ============ LEVEL 2 : DISTRICT WISE of a state  (viewMode = 'DISTRICT') ============ -->
+	<div class="rp-scroll" th:if="${viewMode == 'DISTRICT'}">
+		<table class="rp-table">
+			<thead>
+				<tr>
+					<th colspan="4" class="rp-note rp-fy-note">
+						State Name : <span th:text="${stateName}"></span>
+						&nbsp;|&nbsp; Financial Year : <span th:text="${finYearName ?: 'All Financial Year'}"></span>
+					</th>
+					<th colspan="5" class="rp-note">All amounts(in Rs lakhs), All Area in Ha.</th>
+				</tr>
+				<tr>
+					<th rowspan="2">S.No.</th>
+					<th rowspan="2">District Name</th>
+					<th rowspan="2">Total Projects Sanctioned</th>
+					<th rowspan="2">No. of Project PIA Assigned</th>
+					<th colspan="4">Project Location</th>
+					<th rowspan="2">Annual Action Plan Submitted</th>
+				</tr>
+				<tr>
+					<th>No. of Project with Location Details</th>
+					<th>No. of Village Covered in Project</th>
+					<th>Total no. of Watershed Committee</th>
+					<th>No. of Villages Mapped with Watershed Committee</th>
+				</tr>
+				<tr><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr>
+			</thead>
+			<tbody>
+				<tr th:each="r, st : ${districtRows}">
+					<td class="c" th:text="${st.count}"></td>
+					<td th:text="${r.districtName}"></td>
+					<td class="n" th:text="${r.projectsSanctioned}"></td>
+					<td class="n" th:text="${r.piaAssigned}"></td>
+					<td class="n" th:text="${r.projectsWithLocation}"></td>
+					<td class="n" th:text="${r.villagesCovered}"></td>
+					<td class="n" th:text="${r.watershedCommittees}"></td>
+					<td class="n" th:text="${r.villagesMapped}"></td>
+					<td class="n" th:text="${r.aapSubmitted}"></td>
+				</tr>
+				<tr th:if="${#lists.isEmpty(districtRows)}">
+					<td colspan="9" class="c text-danger">No records found.</td>
+				</tr>
+				<tr class="rp-total" th:unless="${#lists.isEmpty(districtRows)}">
+					<td colspan="2" class="n">Grand Total</td>
+					<td class="n" th:text="${totProjects}"></td>
+					<td class="n" th:text="${totPia}"></td>
+					<td class="n" th:text="${totWithLocation}"></td>
+					<td class="n" th:text="${totVillages}"></td>
+					<td class="n" th:text="${totWatershed}"></td>
+					<td class="n" th:text="${totMapped}"></td>
+					<td class="n" th:text="${totAap}"></td>
+				</tr>
+			</tbody>
+		</table>
+
+		<!-- back link to the state list -->
+		<div style="margin-top:10px">
+			<a class="rp-link" th:href="@{/reports/m1(finYrCd=${finYrCd})}">&laquo; Back to State list</a>
+		</div>
+	</div>
+
+</div>
+</html>
