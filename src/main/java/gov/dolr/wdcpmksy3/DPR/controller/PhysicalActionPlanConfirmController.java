@@ -89,18 +89,15 @@ public class PhysicalActionPlanConfirmController {
 						value = physicalActionPlanService.forwardByWCDC(sentto, sentfrom, planid, action, remark, usertype);
 					if (value.equals("success") && usertype.equals("SL")) {
 						res = "state";
+						redirectAttributes.addFlashAttribute( "success1", "Approve saved successfully.");
 					}
 					if (value.equals("success") && usertype.equals("DI")) {
 						res = "district";
+						redirectAttributes.addFlashAttribute( "success1", "Forward to SLNA saved successfully.");
 					}
-					
-					
-					
-					
-					if(save)
-						redirectAttributes.addFlashAttribute( "success1", "DPR NRM Target saved successfully.");
+						
 					else
-						redirectAttributes.addFlashAttribute("error1", "Unable to saved DPR NRM Target.");
+						redirectAttributes.addFlashAttribute("error1", "Unable to Forward/Approve.");
 				}
 				catch (Exception e) {
 	
@@ -131,14 +128,6 @@ public class PhysicalActionPlanConfirmController {
 		                dto.setPprId(t.getPlan().getPlanId());
 		            }
 
-		       /*     if (t.getSentFrom() != null) {
-		                dto.setSentFrom(t.getSentFrom().getUserId());
-		            }
-
-		            if (t.getSentTo() != null) {
-		                dto.setSentTo(t.getSentTo().getUserId());
-		            }  */
-		            
 		            if (t.getSentFrom() != null) 
 		            {
 		                String userId = t.getSentFrom().getUserId();
@@ -166,7 +155,7 @@ public class PhysicalActionPlanConfirmController {
 		            result.add(dto);
 		        }
 
-		        System.out.println("DTO records returned = " + result.size());
+		    //    System.out.println("DTO records returned = " + result.size());
 
 		        return ResponseEntity.ok(result);
 
@@ -211,7 +200,7 @@ public class PhysicalActionPlanConfirmController {
 		            result.add(dto);
 		        }
 
-		        System.out.println("DTO records returned = " + result.size());
+		      //  System.out.println("DTO records returned = " + result.size());
 
 		        return ResponseEntity.ok(result);
 
