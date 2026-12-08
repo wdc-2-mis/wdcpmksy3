@@ -97,16 +97,13 @@ public class AddAnnualDPRTargetController {
 				model.addAttribute("selectedFinYrCd", fyear);
 				dprAnnualTargetList = addAnnualDPRTargetServ.getProjPhyPlanDtlListByProjAndFyear(project, fyear);
 				comCheck = dprAnnualTargetList != null && dprAnnualTargetList.stream().anyMatch(dtl -> dtl.getStatus() != null && dtl.getStatus() == 'C');
-				model.addAttribute("comCheck", comCheck);
-				if(comCheck)
-					model.addAttribute("error", "Your Physical Annual Action Plan is already Approved/Forwarded for the Selected Project and Financial Year.");
-				else if(!dprAnnualTargetList.isEmpty()){
+				
+				if(!dprAnnualTargetList.isEmpty()){
 					Integer planId = dprAnnualTargetList.get(0).getPlanId();
 					WdcpmksyProjectPhysicalPlanTranx tranx = new WdcpmksyProjectPhysicalPlanTranx();
 					tranx = wdcpmksyProjectPhysicalPlanTranxRepo.findFirstByPlan_PlanIdOrderBySentOnDesc(planId);
 					if(tranx != null)
 						action = tranx.getSentTo().getRegId() == regId ? tranx.getAction() : 'F';
-					model.addAttribute("comCheck", action == 'F');
 				}
 				if(superHead != null) {
 					List<DprHeadCodeAndDescDto> dtolist = addAnnualDPRTargetServ.getDPRHeadList(superHead, project);
@@ -123,8 +120,12 @@ public class AddAnnualDPRTargetController {
 				superHeadMap.put("Other", "Other");
 				model.addAttribute("superHeadMap",superHeadMap);
 				status = comCheck ? 'C' : action != null ? action : 'D';
+				comCheck = action == 'F';
 			}
 		}
+		model.addAttribute("comCheck", comCheck);
+		if(comCheck)
+			model.addAttribute("error", "Your Physical Annual Action Plan is already Approved/Forwarded for the Selected Project and Financial Year.");
 		model.addAttribute("status", String.valueOf(status));
 		model.addAttribute("pprList", projectList);
 		model.addAttribute("dprAnnualTargetList", dprAnnualTargetList);
