@@ -17,12 +17,16 @@ public interface WdcpmksyProjectWcRepository
 
     boolean existsByProject_PprId(Integer pprId);
 
+    // Check duplicate committee name within the same project
+    boolean existsByProject_PprIdAndWcnameIgnoreCase(
+            Integer pprId,
+            String wcname
+    );
+
     void deleteByWcIdAndProject_PprId(
             Integer wcId,
             Integer pprId
     );
-    
+
     long countByProject_PprId(Integer pprId);
-    
-    
 }

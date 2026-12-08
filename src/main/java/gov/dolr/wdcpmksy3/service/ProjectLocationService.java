@@ -19,6 +19,7 @@ import gov.dolr.wdcpmksy3.repository.WdcpmksyProjectLocationRepository;
 import gov.dolr.wdcpmksy3.repository.WdcpmksyProjectVillageWcRepository;
 import gov.dolr.wdcpmksy3.repository.WdcpmksyProjectWcRepository;
 import gov.dolr.wdcpmksy3.repository.WdcpmksyUserProjectMapRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
 
 
@@ -61,7 +62,7 @@ public class ProjectLocationService {
             Integer pprId,
             List<Integer> villageCodes,
             String userid,
-            String requestIp) {
+            HttpServletRequest request) {
 
         MPpr project = projectRepository.findById(pprId)
                 .orElseThrow(() ->
@@ -141,7 +142,7 @@ public class ProjectLocationService {
             location.setLastUpdatedBy(userid);
             location.setLastUpdatedDate(LocalDate.now());
 
-            location.setRequestIp(requestIp);
+            location.setRequestIp(IPService.getClientIpAddr(request));
 
             locationsToSave.add(location);
         }
@@ -195,7 +196,7 @@ public class ProjectLocationService {
     public void completeProjectLocation(
             Integer pprId,
             String userid,
-            String requestIp) {
+            HttpServletRequest request) {
 
         List<WdcpmksyProjectLocation> existing =
                 locationRepository.findByProject_PprId(pprId);
@@ -218,7 +219,7 @@ public class ProjectLocationService {
                 pprId,
                 userid,
                 LocalDate.now(),
-                requestIp
+                IPService.getClientIpAddr(request)
         );
 
         if (updated == 0) {
@@ -242,60 +243,76 @@ public class ProjectLocationService {
     }
     
 
-@Transactional
-public String saveWatershedCommittee(
-        Integer pprId,
-        String wcname,
-        Integer regId,
-        String username,
-        String requestIp) {
+    @Transactional
+    public String saveWatershedCommittee(
+            Integer pprId,
+            String wcname,
+            Integer regId,
+            String userid,
+            HttpServletRequest request) {
 
-    // 1. Validate committee name
-    if (wcname == null || wcname.trim().isEmpty()) {
-        return "Please enter Watershed Committee name.";
+        // 1. Validate project ID
+        if (pprId == null) {
+            return "Please select a project.";
+        }
+
+        // 2. Validate committee name
+        if (wcname == null || wcname.trim().isEmpty()) {
+            return "Please enter Watershed Committee name.";
+        }
+
+        String committeeName = wcname.trim();
+
+        // 3. Check project assignment
+        boolean assigned = userProjectMapRepository
+                .existsByUser_RegIdAndProject_PprId(regId, pprId);
+
+        if (!assigned) {
+            return "You are not authorized to add details for this project.";
+        }
+
+        // 4. Check Project Location completion
+        if (!isProjectLocationCompleted(pprId)) {
+            return "Please complete Project Location before adding Watershed Committee details.";
+        }
+
+        // 5. Check whether mapping is already completed
+        if (isVillageWatershedMappingCompleted(pprId)) {
+            return "Village and Watershed Committee mapping is already completed. You cannot add another Watershed Committee.";
+        }
+
+        // 6. Fetch project
+        MPpr project = projectRepository.findById(pprId).orElse(null);
+
+        if (project == null) {
+            return "Project not found.";
+        }
+
+        // 7. Check duplicate committee name within the same project
+        boolean duplicateName = projectWcRepository
+                .existsByProject_PprIdAndWcnameIgnoreCase(
+                        pprId,
+                        committeeName
+                );
+
+        if (duplicateName) {
+            return "This Watershed Committee name already exists for this project. Please enter a different name.";
+        }
+
+        // 8. Create Watershed Committee record
+        WdcpmksyProjectWc committee = new WdcpmksyProjectWc();
+
+        committee.setProject(project);
+        committee.setWcname(committeeName);
+        committee.setCreatedBy(userid);
+        committee.setCreatedDt(LocalDateTime.now());
+        committee.setRequestIp(IPService.getClientIpAddr(request));
+
+        // 9. Save record
+        projectWcRepository.save(committee);
+
+        return "SUCCESS";
     }
-
-    // 2. Check project assignment
-    boolean assigned = userProjectMapRepository
-            .existsByUser_RegIdAndProject_PprId(regId, pprId);
-
-    if (!assigned) {
-        return "You are not authorized to add details for this project.";
-    }
-
-    // 3. Check Project Location completion
-    boolean locationCompleted =
-            isProjectLocationCompleted(pprId);
-
-    if (!locationCompleted) {
-        return "Please complete Project Location before adding Watershed Committee details.";
-    }
-
-    if (isVillageWatershedMappingCompleted(pprId)) {
-        return "Village and Watershed Committee mapping is already completed. You cannot add another Watershed Committee.";
-    }
-    
-    // 4. Fetch project
-    MPpr project = projectRepository.findById(pprId).orElse(null);
-
-    if (project == null) {
-        return "Project not found.";
-    }
-
-    // 5. Create Watershed Committee record
-    WdcpmksyProjectWc committee = new WdcpmksyProjectWc();
-
-    committee.setProject(project);
-    committee.setWcname(wcname.trim());
-    committee.setCreatedBy(username);
-    committee.setCreatedDt(LocalDateTime.now());
-    committee.setRequestIp(requestIp);
-
-    // 6. Save record
-    projectWcRepository.save(committee);
-
-    return "SUCCESS";
-}
 
 public List<WdcpmksyProjectWc> getWatershedCommittees(Integer pprId) {
 
@@ -314,11 +331,12 @@ public String deleteWatershedCommittees(
         Integer pprId,
         Integer regId) {
 
+    // 1. Validate input
     if (pprId == null || wcIds == null || wcIds.isEmpty()) {
         return "Please select at least one Watershed Committee.";
     }
 
-    // Check whether project is assigned to this user
+    // 2. Check project assignment
     boolean assigned = userProjectMapRepository
             .existsByUser_RegIdAndProject_PprId(regId, pprId);
 
@@ -326,7 +344,7 @@ public String deleteWatershedCommittees(
         return "You are not authorized to delete records for this project.";
     }
 
-    // Remove duplicate IDs and ignore null values
+    // 3. Remove duplicate IDs and null values
     Set<Integer> uniqueIds = wcIds.stream()
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
@@ -335,11 +353,30 @@ public String deleteWatershedCommittees(
         return "Please select at least one Watershed Committee.";
     }
 
+    // 4. Check whether mapping is already completed
     if (isVillageWatershedMappingCompleted(pprId)) {
         return "Village and Watershed Committee mapping is already completed. You cannot delete Watershed Committee details.";
     }
-    
-    // Delete only records belonging to the selected project
+
+    // 5. Check whether any selected committee is used in mapping
+    for (Integer wcId : uniqueIds) {
+
+        boolean committeeExists = projectWcRepository
+                .existsById(wcId);
+
+        if (!committeeExists) {
+            return "Selected Watershed Committee was not found.";
+        }
+
+        boolean mapped = projectVillageWcRepository
+                .existsByWatershedCommittee_WcId(wcId);
+
+        if (mapped) {
+            return "You cannot delete this Watershed Committee because it is already used in Village and Watershed Committee mapping. Please remove its mapping first.";
+        }
+    }
+
+    // 6. Delete selected committees belonging to this project
     for (Integer wcId : uniqueIds) {
 
         projectWcRepository
@@ -369,7 +406,7 @@ public String saveVillageWatershedMappingDraft(
         List<Integer> wcIds,
         Integer regId,
         String userId,
-        String requestIp) {
+        HttpServletRequest request) {
 
     if (pprId == null || locationIds == null || wcIds == null) {
         return "Invalid mapping request.";
@@ -499,7 +536,7 @@ public String saveVillageWatershedMappingDraft(
         mapping.setStatus("D");
         mapping.setLastUpdatedBy(userId);
         mapping.setLastUpdatedDate(LocalDate.now());
-        mapping.setRequestIp(requestIp);
+        mapping.setRequestIp(IPService.getClientIpAddr(request));
 
         mappingsToSave.add(mapping);
     }
@@ -515,7 +552,7 @@ public String completeVillageWatershedMapping(
         Integer pprId,
         Integer regId,
         String userId,
-        String requestIp) {
+        HttpServletRequest request) {
 
     // 1. Check project assignment
     boolean assigned = userProjectMapRepository
@@ -567,7 +604,7 @@ public String completeVillageWatershedMapping(
         mapping.setStatus("C");
         mapping.setLastUpdatedBy(userId);
         mapping.setLastUpdatedDate(today);
-        mapping.setRequestIp(requestIp);
+        mapping.setRequestIp(IPService.getClientIpAddr(request));
     }
 
     projectVillageWcRepository.saveAll(mappings);

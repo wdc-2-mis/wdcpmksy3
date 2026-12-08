@@ -1015,7 +1015,7 @@ document.addEventListener("DOMContentLoaded", function () {
         tableBody.querySelectorAll("tr")
     ).filter(row => row.querySelector(".wc-mapping-select"));
 
-    const pageSize = 5;
+    const pageSize = 10;
     let currentPage = 1;
 
     const totalRecords = rows.length;
@@ -1508,6 +1508,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 <h5 class="mb-0">Add / View Watershed Committee</h5>
             </div>
             
+         <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+
+				<span th:text="${success}"></span>
+
+				<button type="button" class="btn-close" data-bs-dismiss="alert">
+
+				</button>
+
+			</div>
             
             <div th:if="${watercommsuccess}"
      class="alert alert-success alert-dismissible fade show m-3"
@@ -1523,21 +1532,7 @@ document.addEventListener("DOMContentLoaded", function () {
     </button>
 </div>
 
-<div th:if="${watershedCommitteeCompletedMessage}"
-     class="alert alert-warning alert-dismissible fade show"
-     role="alert">
 
-    <i class="fas fa-exclamation-triangle me-2"></i>
-
-    <strong th:text="${watershedCommitteeCompletedMessage}"></strong>
-
-    <button type="button"
-            class="btn-close"
-            data-bs-dismiss="alert"
-            aria-label="Close">
-    </button>
-
-</div>
 
 <div th:if="${projectLocationError}"
      class="alert alert-warning alert-dismissible fade show"
@@ -1631,6 +1626,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
                     </div>
                 </div>
+                <div th:if="${watershedCommitteeCompletedMessage}"
+     class="alert alert-info mt-2"
+     role="alert">
+
+    <i class="fas fa-exclamation-triangle me-2"></i>
+
+    <strong th:text="${watershedCommitteeCompletedMessage}"></strong>
+
+
+</div>
 
 <div id="watershedCommitteeEntrySection"
      th:if="${projectLocationCompleted}">
@@ -1674,7 +1679,24 @@ document.addEventListener("DOMContentLoaded", function () {
     <div class="invalid-feedback">
         Please enter Watershed Committee name.
     </div>
+<!-- Watershed Committee Error -->
+<div th:if="${watershedCommitteeError}"
+     class="alert alert-danger alert-dismissible fade show"
+     role="alert">
 
+    <i class="fas fa-exclamation-circle me-2"></i>
+
+    <strong>Warning:</strong>
+
+    <span th:text="${watershedCommitteeError}"></span>
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
+    </button>
+
+</div>
 </div>
 
         <div class="col-md-2">
@@ -1701,6 +1723,24 @@ document.addEventListener("DOMContentLoaded", function () {
                 <h6 class="mb-3">
                     List of Watershed Committees Added
                 </h6>
+                <!-- Watershed Committee Delete Error -->
+<div th:if="${watershedCommitteeDeleteError}"
+     class="alert alert-danger alert-dismissible fade show"
+     role="alert">
+
+    <i class="fas fa-exclamation-circle me-2"></i>
+
+    <strong>Delete Warning:</strong>
+
+    <span th:text="${watershedCommitteeDeleteError}"></span>
+
+    <button type="button"
+            class="btn-close"
+            data-bs-dismiss="alert"
+            aria-label="Close">
+    </button>
+
+</div>
 
                 <div class="table-responsive">
                 
@@ -1772,6 +1812,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
                     </table>
+                    
 
                <div class="text-center mt-3"
          th:if="${not #lists.isEmpty(watershedCommitteeList)}">
@@ -1938,6 +1979,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 </div>
 
 
+<div th:if="${mappingCompleted}"
+     class="alert alert-info mt-2"
+     role="alert">
+
+    <i class="fas fa-exclamation-triangle me-2"></i>
+
+    Village and Watershed Committee mapping already Completed.
+</div>        
+        
+        
+        
                 <!-- Village and Watershed Committee Mapping Table -->
                 
 <!-- Village and Watershed Committee Mapping -->
@@ -2072,13 +2124,7 @@ document.addEventListener("DOMContentLoaded", function () {
         </div>
 
         <!-- Completed Message -->
-        <div th:if="${mappingCompleted}"
-             class="alert alert-success text-center mt-4">
-
-            <i class="fas fa-check-circle me-2"></i>
-            Village and Watershed Committee mapping already Completed.
-
-        </div>
+        
 
     </form>
 

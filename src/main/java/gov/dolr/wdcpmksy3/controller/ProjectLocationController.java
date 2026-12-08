@@ -181,7 +181,7 @@ public ModelAndView projectLocation(
      } else if ("watershedCommittee".equals(tab) && mappingCompleted) {
 
          mav.addObject("watershedCommitteeCompletedMessage",
-                 "Village and Watershed Committee mapping is already completed. You cannot add, update or delete Watershed Committee details.");
+                 "Village and Watershed Committee mapping is already completed.");
      }
 
      // -----------------------------------------
@@ -489,7 +489,7 @@ public ResponseEntity<?> getProjectBlocks(
 	                pprId,
 	                villageCodes,
 	                userid,
-	                request.getRemoteAddr());
+	                request);
 
 	        redirectAttributes.addFlashAttribute(
 	                "success", "Data saved successfully.");
@@ -586,8 +586,7 @@ public String completeProjectLocation(
         projectLocationService.completeProjectLocation(
                 pprId,
                 userid,
-                request.getRemoteAddr()
-        );
+                request);
 
         redirectAttributes.addFlashAttribute(
                 "success", "Project location completed successfully.");
@@ -621,32 +620,30 @@ public String saveWatershedCommittee(
     Integer regId = Integer.parseInt(
             session.getAttribute("regid").toString());
 
-    String username = session.getAttribute("username") != null
-            ? session.getAttribute("username").toString()
-            : null;
+    String userid = String.valueOf(session.getAttribute("userid"));
 
-    String requestIp = request.getRemoteAddr();
+   
 
     // Call service method
     String result = projectLocationService.saveWatershedCommittee(
             pprId,
             wcname,
             regId,
-            username,
-            requestIp
+            userid,
+            request
     );
 
     // Set response message
     if ("SUCCESS".equals(result)) {
 
         redirectAttributes.addFlashAttribute(
-                "watercommsuccess",
+                "success",
                 "Watershed Committee saved successfully."
         );
 
     } else {
 
-        redirectAttributes.addFlashAttribute("error", result);
+        redirectAttributes.addFlashAttribute("watershedCommitteeError", result);
     }
 
     // Return to Watershed Committee tab
@@ -688,7 +685,7 @@ public String deleteWatershedCommittee(
 
     } else {
 
-        redirectAttributes.addFlashAttribute("error", result);
+        redirectAttributes.addFlashAttribute("watershedCommitteeDeleteError", result);
     }
 
     return "redirect:/piaPjtNotLocatiaon?pprId="
@@ -714,10 +711,9 @@ public String saveVillageWatershedMappingDraft(
     Integer regId = Integer.parseInt(
             session.getAttribute("regid").toString());
 
-    String userId = session.getAttribute("username").toString();
+    String userId = String.valueOf(session.getAttribute("userid"));
 
-    String requestIp = request.getRemoteAddr();
-
+    
     String result =
             projectLocationService.saveVillageWatershedMappingDraft(
                     pprId,
@@ -725,7 +721,7 @@ public String saveVillageWatershedMappingDraft(
                     wcIds,
                     regId,
                     userId,
-                    requestIp
+                    request
             );
 
     if ("SUCCESS".equals(result)) {
@@ -758,16 +754,14 @@ public String completeVillageWatershedMapping(
     Integer regId = Integer.parseInt(
             session.getAttribute("regid").toString());
 
-    String userId = session.getAttribute("username").toString();
-
-    String requestIp = request.getRemoteAddr();
+    String userId = String.valueOf(session.getAttribute("userid"));
 
     String result =
             projectLocationService.completeVillageWatershedMapping(
                     pprId,
                     regId,
                     userId,
-                    requestIp
+                    request
             );
 
     if ("SUCCESS".equals(result)) {
