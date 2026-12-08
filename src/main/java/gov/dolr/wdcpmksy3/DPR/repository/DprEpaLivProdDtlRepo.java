@@ -119,6 +119,8 @@ CASE WHEN elp.status = 'D' THEN 0 ELSE 1 END ASC;
 		    	           "AND dd.status = 'C' ",
 		           nativeQuery = true)
 				List<Character> findDistinctLevelHeadByPprId(@Param("pprId") Integer pprId);
+				
+				DprEpaLivProdDtl getDprEpaLivProdDtlByDpr_ppr_pprIdAndLevelHeadAndActivityId(Integer pprId, Character levelHead, Integer activityId);
 
 
 

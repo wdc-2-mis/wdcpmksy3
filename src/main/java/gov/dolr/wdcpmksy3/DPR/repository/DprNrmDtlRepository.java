@@ -34,4 +34,6 @@ public interface DprNrmDtlRepository extends JpaRepository<DprNrmDtl, Integer> {
     @Transactional
     @Query("DELETE FROM DprNrmDtl n WHERE n.dpr.dprId IN ( SELECT d.dprId FROM DprDetails d  WHERE d.ppr.pprId = :pprId)")
     int deleteByPprId(@Param("pprId") Integer pprId);
+    
+    DprNrmDtl getDprNrmDtlByDpr_ppr_pprIdAndActivity_activityCode(Integer pprId, Integer activityCode);
 }

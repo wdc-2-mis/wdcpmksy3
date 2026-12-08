@@ -139,15 +139,18 @@ public class AddAnnualDPRTargetController {
 	               @RequestParam Integer actId, @RequestParam Integer projectId, @RequestParam Integer finYrCd) {
 	    String unitDesc = null;
 	    String status = null;
+	    String target = null;
 	    unitDesc = addAnnualDPRTargetServ.getUnitDescByActivity(superHead, head, actId);
 	    // Check if this activity already exists for the given project + head
 	    status = addAnnualDPRTargetServ.checkExistsActivity(superHead, head, projectId, finYrCd, actId);
+	    target = addAnnualDPRTargetServ.getDprTargetByPPRAndActivity(superHead, projectId, head, actId);
 	    if (unitDesc == null) {
 	        return ResponseEntity.notFound().build();
 	    }
 	    Map<String, String> response = new HashMap<>();
 	    response.put("unitDesc", unitDesc);
 	    response.put("status", status);
+	    response.put("target", target);
 	    return ResponseEntity.ok(response);
 	}
 	

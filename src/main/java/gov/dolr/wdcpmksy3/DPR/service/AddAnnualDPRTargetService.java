@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import gov.dolr.wdcpmksy3.DPR.Dto.DprHeadCodeAndDescDto;
 import gov.dolr.wdcpmksy3.DPR.Dto.WdcpmksyProjectPhysicalPlanDtlDto;
+import gov.dolr.wdcpmksy3.DPR.entity.DprEpaLivProdDtl;
+import gov.dolr.wdcpmksy3.DPR.entity.DprNrmDtl;
+import gov.dolr.wdcpmksy3.DPR.entity.DprOtherDtl;
 import gov.dolr.wdcpmksy3.DPR.entity.EpaActivity;
 import gov.dolr.wdcpmksy3.DPR.entity.MOtherActivity;
 import gov.dolr.wdcpmksy3.DPR.entity.MOtherHeads;
@@ -28,6 +31,8 @@ import gov.dolr.wdcpmksy3.DPR.entity.WdcpmksyProjectPhysicalPlan;
 import gov.dolr.wdcpmksy3.DPR.entity.WdcpmksyProjectPhysicalPlanDetails;
 import gov.dolr.wdcpmksy3.DPR.entity.WdcpmksyProjectPhysicalPlanTranx;
 import gov.dolr.wdcpmksy3.DPR.repository.DprEpaLivProdDtlRepo;
+import gov.dolr.wdcpmksy3.DPR.repository.DprNrmDtlRepository;
+import gov.dolr.wdcpmksy3.DPR.repository.DprOtherDtlRepository;
 import gov.dolr.wdcpmksy3.DPR.repository.EpaActivityRepo;
 import gov.dolr.wdcpmksy3.DPR.repository.MOtherActivityRepository;
 import gov.dolr.wdcpmksy3.DPR.repository.MOtherHeadsRepository;
@@ -60,6 +65,12 @@ public class AddAnnualDPRTargetService {
 	
 	@Autowired
 	private DprEpaLivProdDtlRepo dprEpaLivProdDtlRepo;
+	
+	@Autowired
+	private DprNrmDtlRepository dprNrmDtlRepo;
+	
+	@Autowired
+	private DprOtherDtlRepository dprOtherDtlRepo;
 	
 	@Autowired 
 	private MOtherActivityRepository mOtherActivityRepo;
@@ -204,6 +215,21 @@ public class AddAnnualDPRTargetService {
 		    }
 	    }
 	    return unitDesc;
+	}
+	
+	public String getDprTargetByPPRAndActivity(String superHead, Integer pprId, String head, Integer actId) {
+		BigDecimal target = BigDecimal.ZERO; 
+	    if ("Other".equalsIgnoreCase(superHead)) {
+	    	DprOtherDtl otherDtl = dprOtherDtlRepo.getDprOtherDtlByDprDetails_ppr_pprIdAndOtherActivity_otherActivityId(pprId, actId);
+	    	target = otherDtl != null ? otherDtl.getQtyPlanned() : BigDecimal.ZERO;
+	    }else if ("NRM".equalsIgnoreCase(superHead)) {
+	    	DprNrmDtl nrmDtl = dprNrmDtlRepo.getDprNrmDtlByDpr_ppr_pprIdAndActivity_activityCode(pprId, actId);
+	    	target = nrmDtl != null ? nrmDtl.getQtyPlanned() : BigDecimal.ZERO;
+	    }else {
+	    	 DprEpaLivProdDtl epaLivProdDtl = dprEpaLivProdDtlRepo.getDprEpaLivProdDtlByDpr_ppr_pprIdAndLevelHeadAndActivityId(pprId, head.charAt(0), actId);
+	    	 target = epaLivProdDtl != null ? epaLivProdDtl.getQtyPlanned() : BigDecimal.ZERO;
+	    }
+	    return target.toString();
 	}
 	
 	public String checkExistsActivity(String superHead, String head, Integer projId, Integer finYrCd, Integer actId) {

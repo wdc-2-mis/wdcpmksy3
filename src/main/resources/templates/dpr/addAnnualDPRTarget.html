@@ -249,11 +249,14 @@
 				const head = document.getElementById("head").value;
 				const finYrCd = document.getElementById("fyear").value;
 		        const unitSpan = document.getElementById("unitDesc");
+				const dprTargetSpan = document.getElementById("dprTarget");
 		        const projectId = document.getElementById("project").value;
 				unitSpan.textContent = "";
+				dprTargetSpan.textContent = "";
 		        document.getElementById("target").value = "";
 		        if (!actId) {
 		            unitSpan.textContent = "";
+					dprTargetSpan.textContent = "";
 		            return;
 		        }
 				fetch('/getUnitDescByActivityAnnually?superHead=' +encodeURIComponent(superHead) +'&head=' + encodeURIComponent(head) 
@@ -266,7 +269,7 @@
 				})
 				.then(data => {
 				    unitSpan.textContent = data.unitDesc;
-
+					dprTargetSpan.textContent = 'As per DPR: '+data.target;
 				    if (data.status === 'EXISTS') {
 						activityElement.value = "";
 						showError(activityElement, "This Activity data already exists for the selected Project and Financial Year. Please select a different Activity.");
@@ -365,11 +368,10 @@
 	        <div class="card-body">
 	            <form th:action="@{/saveDPRAnnualTarget}" method="post" id="projectForm">
 					<div class="row mb-4">
-						
 						<div class="col-md-2">
 							<label>Project Name:</label><span class="required">*</span>
 						</div>
-						<div class="col-md-2">
+						<div class="col-md-3">
 							<select class="form-select" id="project" name="project">
 								<option value="">--Select--</option>
 								<option th:each="p : ${pprList}" th:value="${p.pprId}" th:text="${p.projectName}"
@@ -379,46 +381,48 @@
 						<div class="col-md-2">
 							<label>Financial Year:</label><span class="required">*</span>
 						</div>
-						<div class="col-md-2">
+						<div class="col-md-3">
 							<select class="form-select" id="fyear" name="fyear">
 								<option value="">--Select--</option>
 								<option th:each="year : ${finYearList}" th:value="${year.finYrCd}" th:text="${year.finYrDesc}"
 									th:selected="${selectedFinYrCd != null and year.finYrCd == selectedFinYrCd}">
 							</select>
 						</div>
+					</div>
+					<div class="row mb-4">
 						<div class="col-md-2">
 							<label>Level:</label><span class="required">*</span>
 						</div>
-						<div class="col-md-2">
+						<div class="col-md-3">
 							<select class="form-select" id="superHead" name="superHead">
 								<option value="">--Select--</option>
 								<option th:each="sh : ${superHeadMap}" th:value="${sh.key}" th:text="${sh.value}"
 									th:selected="${superHead != null and superHead == sh.key}"> </option>
 							</select>
 						</div>
-					</div>
-					<div class="row mb-4">
 						<div class="col-md-2">
 							<label>Name of the Head <span class="required">*</span></label>
 						</div>
-						<div class="col-md-2">
+						<div class="col-md-3">
 							<select class="form-select" id="head" name="head">
 								<option value="">--Select--</option>
 								<option th:each="hd : ${headList}" th:value="${hd.headCode}" th:text="${hd.headDesc}"
 									th:selected="${selectedHead != null and selectedHead == hd.headCode}"></option>
 							</select>
 						</div>
+					</div>
+					<div class="row mb-4">
 						<div class="col-md-2">
 							<label>Name of the Activity <span class="required">*</span></label>
 						</div>
-						<div class="col-md-2">
+						<div class="col-md-3">
 							<select class="form-select" id="activity" name="activity">
 								<option value="">--Select--</option>
 								<option th:each="act : ${activityList}" th:value="${act.activityId}" th:text="${act.activityDesc}"></option>
 							</select>
 						</div>
-						<div class="col-md-2">
-							<label> Target(<span id="unitDesc" class="fw-bold text-primary">Unit</span>) <span class="required">*</span></label>
+						<div class="col-md-3">
+							<label> Target(<span id="unitDesc" class="fw-bold text-primary">Unit</span>)<span class="required">*</span>&nbsp;&nbsp;<span id="dprTarget" class="text-primary"></span></label>
 						</div>
 						<div class="col-md-2">
 							<input type="text" name="target" id="target" class="form-control" inputmode="decimal" maxlength="9">
