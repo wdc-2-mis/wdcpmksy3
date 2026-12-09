@@ -83,15 +83,17 @@ public class AddAnnualDPRTargetController {
 		Integer dcode = projectList.get(0).getDistrict().getDcode();
 		boolean comCheck = false;
 		Character action = null;
-		Character status = null; 
+		Character status = null;
+		String sentTo = null;
+		String sentFrom = null;
 		if(project != null) {
 			model.addAttribute("pprId", project);
 			model.addAttribute("finYearList", finService.getFinYearCdAndDesc());
 			List<WdcpmksyProjectVillageWc> projectVillageWcList = wdcpmksyProjectVillgeWcRepo.findByLocation_Project_PprIdOrderByProjWcIdAsc(project);
 			boolean projLocationCheck = projectVillageWcList != null && projectVillageWcList.stream().anyMatch(projVill -> "D".equals(projVill.getStatus()));
 			if(projectVillageWcList ==null || projectVillageWcList.isEmpty() ||projLocationCheck) {
-				model.addAttribute("error", "Project Location is not completed. First complete the Project Location.");
-				model.addAttribute("comCheck", projLocationCheck);
+				model.addAttribute("mappingError", "Project Location is not completed. First complete the Project Location.");
+				comCheck = projLocationCheck;
 			}
 			else if(fyear != null) {
 				model.addAttribute("selectedFinYrCd", fyear);
@@ -104,6 +106,10 @@ public class AddAnnualDPRTargetController {
 					tranx = wdcpmksyProjectPhysicalPlanTranxRepo.findFirstByPlan_PlanIdOrderBySentOnDesc(planId);
 					if(tranx != null)
 						action = tranx.getSentTo().getRegId() == regId ? tranx.getAction() : 'F';
+					sentTo = tranx.getSentTo().getUserType().equals("DI") ? "District ("+tranx.getSentTo().getUserId()+")" 
+							: tranx.getSentTo().getUserType().equals("SL") ? "State (" + tranx.getSentTo().getUserId() + ")" : "PIA (" + tranx.getSentTo().getUserId() + ")";
+					sentFrom = tranx.getSentFrom().getUserType().equals("DI") ? "District ("+tranx.getSentFrom().getUserId()+")" 
+							: tranx.getSentFrom().getUserType().equals("SL") ? "State (" + tranx.getSentFrom().getUserId() + ")" : "PIA (" + tranx.getSentFrom().getUserId() + ")";
 				}
 				if(superHead != null) {
 					List<DprHeadCodeAndDescDto> dtolist = addAnnualDPRTargetServ.getDPRHeadList(superHead, project);
@@ -121,11 +127,13 @@ public class AddAnnualDPRTargetController {
 				model.addAttribute("superHeadMap",superHeadMap);
 				status = comCheck ? 'C' : action != null ? action : 'D';
 				comCheck = action != null ? action == 'F' : comCheck;
+				if(comCheck && status == 'F')
+					model.addAttribute("error", "Your Physical Annual Action Plan is already Forwarded to " +sentTo+" from " + sentFrom +" for the Selected Project and Financial Year.");
+				if(comCheck && status == 'C')
+					model.addAttribute("error", "Your Physical Annual Action Plan is already Completed for the Selected Project and Financial Year.");
 			}
 		}
 		model.addAttribute("comCheck", comCheck);
-		if(comCheck)
-			model.addAttribute("error", "Your Physical Annual Action Plan is already Approved/Forwarded for the Selected Project and Financial Year.");
 		model.addAttribute("status", String.valueOf(status));
 		model.addAttribute("pprList", projectList);
 		model.addAttribute("dprAnnualTargetList", dprAnnualTargetList);
@@ -229,11 +237,16 @@ public class AddAnnualDPRTargetController {
 		List<MPpr> projectList = projectMappings.stream().map(WdcpmksyUserProjectMap::getProject)
 	            .filter(Objects::nonNull).sorted(Comparator.comparing(MPpr::getProjectName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))).toList();
 		Integer dcode = projectList.get(0).getDistrict().getDcode();
-		
+		WdcpmksyProjectPhysicalPlanTranx tranx = new WdcpmksyProjectPhysicalPlanTranx();
+		tranx = wdcpmksyProjectPhysicalPlanTranxRepo.findFirstByPlan_PlanIdOrderBySentOnDesc(id);
+		String sentTo = tranx.getSentTo().getUserType().equals("DI") ? "District ("+tranx.getSentTo().getUserId()+")" 
+				: tranx.getSentTo().getUserType().equals("SL") ? "State (" + tranx.getSentTo().getUserId() + ")" : "PIA (" + tranx.getSentTo().getUserId() + ")";
+		String sentFrom = tranx.getSentFrom().getUserType().equals("DI") ? "District ("+tranx.getSentFrom().getUserId()+")" 
+				: tranx.getSentFrom().getUserType().equals("SL") ? "State (" + tranx.getSentFrom().getUserId() + ")" : "PIA (" + tranx.getSentFrom().getUserId() + ")";
 	    try {
 	        if (id != null) {
 	        	addAnnualDPRTargetServ.completeDprAnnualTargetData(id, dcode, regId, remarks);
-	        	redirectAttributes.addFlashAttribute("success", "Record Forwarded successfully.");
+	        	redirectAttributes.addFlashAttribute("success", "Your Physical Annual Action Plan records are Successfully Forwarded to " +sentTo+" from " + sentFrom +" for the Selected Project and Financial Year.");
 	        }else 
 	            redirectAttributes.addFlashAttribute("error", "No record selected.");
 	    } catch (Exception e) {
