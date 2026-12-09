@@ -120,7 +120,7 @@ public class AddAnnualDPRTargetController {
 				superHeadMap.put("Other", "Other");
 				model.addAttribute("superHeadMap",superHeadMap);
 				status = comCheck ? 'C' : action != null ? action : 'D';
-				comCheck = action == 'F';
+				comCheck = action != null ? action == 'F' : comCheck;
 			}
 		}
 		model.addAttribute("comCheck", comCheck);

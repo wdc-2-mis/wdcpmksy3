@@ -203,6 +203,7 @@ public class PhysicalActionPlanConfirmController {
 		            dto.setActivity_name(t.getActivity_name());
 		            dto.setUnit_desc(t.getUnit_desc());
 		            dto.setQty_planned(t.getQty_planned());
+		            dto.setLevels(t.getLevels());
 
 		            result.add(dto);
 		        }

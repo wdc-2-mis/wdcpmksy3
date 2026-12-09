@@ -17,6 +17,7 @@ public class PprTransactionDto {
     private String project_name;
     private Integer phy_activity_code;
     private String head_desc;
+    private String levels;
     private String activity_name;
     private BigDecimal qty_planned;
     private String unit_desc;
@@ -131,6 +132,14 @@ public class PprTransactionDto {
 
 	public void setUnit_desc(String unit_desc) {
 		this.unit_desc = unit_desc;
+	}
+
+	public String getLevels() {
+		return levels;
+	}
+
+	public void setLevels(String levels) {
+		this.levels = levels;
 	}
     
     

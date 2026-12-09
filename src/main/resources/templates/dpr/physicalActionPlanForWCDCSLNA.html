@@ -336,6 +336,14 @@
 						data.forEach(function (transaction, index) {
 
 							const tr =document.createElement("tr");
+							
+							// level
+
+							const tdLevel = document.createElement("td");
+
+							tdLevel.innerText = safeValue(transaction.levels);
+
+							tr.appendChild(tdLevel);
 
 							// head
 
@@ -1211,6 +1219,7 @@
 											<thead class="table-primary">
 					
 												<tr>
+													<th>Level </th>
 													<th>Head </th>
 													<th>Activity</th>
 													<th>Unit</th>
