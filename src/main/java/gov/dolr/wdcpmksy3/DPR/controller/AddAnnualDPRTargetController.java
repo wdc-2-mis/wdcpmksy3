@@ -104,12 +104,14 @@ public class AddAnnualDPRTargetController {
 					Integer planId = dprAnnualTargetList.get(0).getPlanId();
 					WdcpmksyProjectPhysicalPlanTranx tranx = new WdcpmksyProjectPhysicalPlanTranx();
 					tranx = wdcpmksyProjectPhysicalPlanTranxRepo.findFirstByPlan_PlanIdOrderBySentOnDesc(planId);
-					if(tranx != null)
+					if(tranx != null) {
 						action = tranx.getSentTo().getRegId() == regId ? tranx.getAction() : 'F';
-					sentTo = tranx.getSentTo().getUserType().equals("DI") ? "District ("+tranx.getSentTo().getUserId()+")" 
-							: tranx.getSentTo().getUserType().equals("SL") ? "State (" + tranx.getSentTo().getUserId() + ")" : "PIA (" + tranx.getSentTo().getUserId() + ")";
-					sentFrom = tranx.getSentFrom().getUserType().equals("DI") ? "District ("+tranx.getSentFrom().getUserId()+")" 
-							: tranx.getSentFrom().getUserType().equals("SL") ? "State (" + tranx.getSentFrom().getUserId() + ")" : "PIA (" + tranx.getSentFrom().getUserId() + ")";
+						sentTo = tranx.getSentTo().getUserType().equals("DI") ? "District ("+tranx.getSentTo().getUserId()+")" 
+								: tranx.getSentTo().getUserType().equals("SL") ? "State (" + tranx.getSentTo().getUserId() + ")" : "PIA (" + tranx.getSentTo().getUserId() + ")";
+						sentFrom = tranx.getSentFrom().getUserType().equals("DI") ? "District ("+tranx.getSentFrom().getUserId()+")" 
+								: tranx.getSentFrom().getUserType().equals("SL") ? "State (" + tranx.getSentFrom().getUserId() + ")" : "PIA (" + tranx.getSentFrom().getUserId() + ")";
+					}
+						
 				}
 				if(superHead != null) {
 					List<DprHeadCodeAndDescDto> dtolist = addAnnualDPRTargetServ.getDPRHeadList(superHead, project);
@@ -173,9 +175,7 @@ public class AddAnnualDPRTargetController {
 	    }
 	    try {
 	        if (target.compareTo(BigDecimal.ZERO) <= 0) {
-	            redirectAttributes.addFlashAttribute(
-	                "error", "Please enter a valid target greater than zero."
-	            );
+	            redirectAttributes.addFlashAttribute("error", "Please enter a valid target greater than zero.");
 	            return "redirect:/addDPRAnnualTarget";
 	        }
 	        addAnnualDPRTargetServ.saveDPRAnnualTarget(superHead, project, fyear, activity, target, userid, CommonFunctions.getClientIpAddr(request), head);
@@ -184,6 +184,8 @@ public class AddAnnualDPRTargetController {
 	        e.printStackTrace();
 	        redirectAttributes.addFlashAttribute("error", "Unable to save Physical Action Plan: " + e.getMessage());
 	    }
+	    redirectAttributes.addAttribute("project", project);
+	    redirectAttributes.addAttribute("fyear", fyear);
 	    return "redirect:/addDPRAnnualTarget";
 	}
 	
@@ -199,8 +201,13 @@ public class AddAnnualDPRTargetController {
         if (userId == null) 
 			return "redirect:/login";
 		try {
+			WdcpmksyProjectPhysicalPlanDetails detail = wdcpmksyProjectPhysicalPlanDetailsRepo.findById(id).orElseThrow(() -> new RuntimeException("Record not found"));
+		        Integer project = detail.getPlan().getProject().getPprId();
+		        Integer fyear = detail.getPlan().getFinYear().getFinYrCd();
 	        addAnnualDPRTargetServ.deleteDPRAnnualTarget(id);
 	        redirectAttributes.addFlashAttribute("success","Record deleted successfully.");
+	        redirectAttributes.addAttribute("project", project);
+	        redirectAttributes.addAttribute("fyear", fyear);
 	    } catch (Exception e) {
 	        redirectAttributes.addFlashAttribute("error","Unable to delete record.");
 	        e.printStackTrace();
@@ -212,20 +219,24 @@ public class AddAnnualDPRTargetController {
 	public String updateDPRAnnualTargetRecord(@RequestParam Integer planDtlId, @RequestParam BigDecimal target, 
 			HttpServletRequest request, HttpSession session, RedirectAttributes redirectAttributes) {
 		String userId = (String) session.getAttribute("userid");
+		if (userId == null) 
+			return "redirect:/login";
 		try {
-			if (userId == null) 
-				return "redirect:/login";
+			WdcpmksyProjectPhysicalPlanDetails detail = wdcpmksyProjectPhysicalPlanDetailsRepo.findById(planDtlId).orElseThrow(() -> new RuntimeException("Record not found"));
+	        Integer project = detail.getPlan().getProject().getPprId();
+	        Integer fyear = detail.getPlan().getFinYear().getFinYrCd();
 			boolean save = false;
 			save = addAnnualDPRTargetServ.updateDPRAnnualTargetRecord(planDtlId, target, userId, CommonFunctions.getClientIpAddr(request));
 			if (save)
 				redirectAttributes.addFlashAttribute("success", "DPR Annual Target Update successfully.");
 			else
 				redirectAttributes.addFlashAttribute("error", "Unable to Update DPR Annual Target.");
-		} 
-	catch (Exception e) {
-		e.printStackTrace();
-		redirectAttributes.addFlashAttribute("error", "Unable to Update DPR Annual Target.");
-	}
+			redirectAttributes.addAttribute("project", project);
+	        redirectAttributes.addAttribute("fyear", fyear);
+		} catch (Exception e) {
+			e.printStackTrace();
+			redirectAttributes.addFlashAttribute("error", "Unable to Update DPR Annual Target.");
+		}
 	    return "redirect:/addDPRAnnualTarget";
 	}	
 	
@@ -237,16 +248,17 @@ public class AddAnnualDPRTargetController {
 		List<MPpr> projectList = projectMappings.stream().map(WdcpmksyUserProjectMap::getProject)
 	            .filter(Objects::nonNull).sorted(Comparator.comparing(MPpr::getProjectName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))).toList();
 		Integer dcode = projectList.get(0).getDistrict().getDcode();
-		WdcpmksyProjectPhysicalPlanTranx tranx = new WdcpmksyProjectPhysicalPlanTranx();
-		tranx = wdcpmksyProjectPhysicalPlanTranxRepo.findFirstByPlan_PlanIdOrderBySentOnDesc(id);
-		String sentTo = tranx.getSentTo().getUserType().equals("DI") ? "District ("+tranx.getSentTo().getUserId()+")" 
-				: tranx.getSentTo().getUserType().equals("SL") ? "State (" + tranx.getSentTo().getUserId() + ")" : "PIA (" + tranx.getSentTo().getUserId() + ")";
-		String sentFrom = tranx.getSentFrom().getUserType().equals("DI") ? "District ("+tranx.getSentFrom().getUserId()+")" 
-				: tranx.getSentFrom().getUserType().equals("SL") ? "State (" + tranx.getSentFrom().getUserId() + ")" : "PIA (" + tranx.getSentFrom().getUserId() + ")";
 	    try {
 	        if (id != null) {
 	        	addAnnualDPRTargetServ.completeDprAnnualTargetData(id, dcode, regId, remarks);
-	        	redirectAttributes.addFlashAttribute("success", "Your Physical Annual Action Plan records are Successfully Forwarded to " +sentTo+" from " + sentFrom +" for the Selected Project and Financial Year.");
+	        	WdcpmksyProjectPhysicalPlanTranx tranx = wdcpmksyProjectPhysicalPlanTranxRepo.findFirstByPlan_PlanIdOrderBySentOnDesc(id);
+	        	if(tranx != null) {
+	        		String sentTo = tranx.getSentTo().getUserType().equals("DI") ? "District ("+tranx.getSentTo().getUserId()+")" 
+		    				: tranx.getSentTo().getUserType().equals("SL") ? "State (" + tranx.getSentTo().getUserId() + ")" : "PIA (" + tranx.getSentTo().getUserId() + ")";
+		    		String sentFrom = tranx.getSentFrom().getUserType().equals("DI") ? "District ("+tranx.getSentFrom().getUserId()+")" 
+		    				: tranx.getSentFrom().getUserType().equals("SL") ? "State (" + tranx.getSentFrom().getUserId() + ")" : "PIA (" + tranx.getSentFrom().getUserId() + ")";
+		        	redirectAttributes.addFlashAttribute("success", "Your Physical Annual Action Plan records are Successfully Forwarded to " +sentTo+" from " + sentFrom +" for the Selected Project and Financial Year.");
+	        	}
 	        }else 
 	            redirectAttributes.addFlashAttribute("error", "No record selected.");
 	    } catch (Exception e) {

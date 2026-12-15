@@ -297,7 +297,7 @@ public class AddAnnualDPRTargetService {
 	}
 	
 	public List<WdcpmksyProjectPhysicalPlanDtlDto> getProjPhyPlanDtlListByProjAndFyear(Integer projId, Integer finYrCd){
-		List<WdcpmksyProjectPhysicalPlanDetails> dprAnnualTargetList = wdcpmksyProjectPhysicalPlanDetailsRepo.getListOfWdcpmksyProjectPhysicalPlanDetailsByPlan_project_pprIdAndPlan_finYear_finYrCd(projId, finYrCd);
+		List<WdcpmksyProjectPhysicalPlanDetails> dprAnnualTargetList = wdcpmksyProjectPhysicalPlanDetailsRepo.getListOfWdcpmksyProjectPhysicalPlanDetailsByPlan_project_pprIdAndPlan_finYear_finYrCdOrderByLevel(projId, finYrCd);
 		
 		return getDtoListFromProjectPhyPlanDtlList(dprAnnualTargetList);
 	}
@@ -383,12 +383,15 @@ public class AddAnnualDPRTargetService {
 	    map.put("project", data.getPlan().getProject().getProjectName());
 	    map.put("fyear", data.getPlan().getFinYear().getFinYrDesc());
 	    Character head = data.getLevel();
+	    String superHead = head == 'E' || head == 'L' || head == 'P' ? "EPA" : head == 'O' ? "Other" : "NRM";
+ 	    String dprTarget = getDprTargetByPPRAndActivity(superHead, data.getPlan().getProject().getPprId(), head.toString(), data.getPhyActivityCode());
 	    Map<String, String> descMap = getDataByHeadLevel(head,data);
 	    
 	    map.put("head", descMap.get("headDesc"));
 	    map.put("activity", descMap.get("actDesc"));
 	    map.put("unit", descMap.get("unitDesc"));
 	    map.put("target", data.getQtyPlanned());
+	    map.put("dprTarget", dprTarget);
 	    return map;
 	}
 	

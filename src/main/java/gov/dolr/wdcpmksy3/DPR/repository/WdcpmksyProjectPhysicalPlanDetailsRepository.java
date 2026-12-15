@@ -45,5 +45,5 @@ public interface WdcpmksyProjectPhysicalPlanDetailsRepository extends JpaReposit
     
     List<WdcpmksyProjectPhysicalPlanDetails> getListOfWdcpmksyProjectPhysicalPlanDetailsByLevelInAndPlan_project_pprIdAndPlan_finYear_finYrCd(Character level[], Integer pprId, Integer finYrCd);
     
-    List<WdcpmksyProjectPhysicalPlanDetails> getListOfWdcpmksyProjectPhysicalPlanDetailsByPlan_project_pprIdAndPlan_finYear_finYrCd(Integer pprId, Integer finYrCd);
+    List<WdcpmksyProjectPhysicalPlanDetails> getListOfWdcpmksyProjectPhysicalPlanDetailsByPlan_project_pprIdAndPlan_finYear_finYrCdOrderByLevel(Integer pprId, Integer finYrCd);
 }
